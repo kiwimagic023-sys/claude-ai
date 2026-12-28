@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ilha Capivara</title>
+<meta name="claude:search" content="Jogo original em português de um mundo social com capivaras, no gênero de ilhas virtuais com minijogos. Você passeia por salas, conversa com moradores, pesca, pega frutas, joga memória e compra chapéus. Visual de desenho colorido com música chiptune.">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:#123a52;color:#1d2b36;font-family:"Trebuchet MS",Verdana,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;-webkit-tap-highlight-color:transparent}
+  #palco{position:relative;width:min(100%,960px,calc((100vh - 130px)*1.6));aspect-ratio:8/5;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px #0006;background:#8fd3f4}
+  canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+  #barra{width:min(100%,960px);display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:8px 12px;background:#fff;color:#1d2b36;box-shadow:0 3px 0 #0004;cursor:pointer}
+  button:active{transform:translateY(2px);box-shadow:0 1px 0 #0004}
+  button:disabled{opacity:.5;cursor:default}
+  button.forte{background:#ffcf3f}
+  #chat{display:flex;gap:6px;flex:1 1 220px}
+  input{font:inherit;border:0;border-radius:10px;padding:8px 12px;min-width:0;flex:1;background:#fff;color:#1d2b36}
+  .tela{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0b2233b8;padding:10px;z-index:2}
+  .tela.aberta{display:flex}
+  .caixa{background:#fff8e8;border-radius:16px;padding:16px;max-width:560px;width:100%;max-height:100%;overflow:auto;text-align:center;display:flex;flex-direction:column;gap:10px}
+  .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+  .item{display:flex;flex-direction:column;align-items:center;gap:4px;background:#fff;border-radius:10px;padding:8px;font-size:13px}
+  .item canvas{width:80px;height:80px;cursor:default}
+  #memoria{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:320px;width:100%;margin:0 auto}
+  #memoria button{aspect-ratio:1;font-size:26px;padding:0;background:#2f8f83}
+  #memoria button.virada{background:#fff}
+</style>
+</head>
+<body>
+<div id="palco">
+  <canvas id="jogo" width="960" height="600" aria-label="Ilha Capivara"></canvas>
+  <div class="tela aberta" id="inicio"><form class="caixa" id="formInicio">
+    <h1>🌴 Ilha Capivara</h1>
+    <p>Passeie pela ilha, faça amizades, junte sementes douradas e vista sua capivara do seu jeito.</p>
+    <input id="nome" maxlength="14" placeholder="Nome da sua capivara" autocomplete="off">
+    <p><b>Andar:</b> toque no chão ou use as setas. <b>Trocar de lugar:</b> placas ou Mapa.</p>
+    <button class="forte">Entrar na ilha</button>
+  </form></div>
+  <div class="tela" id="janela"><div class="caixa">
+    <h2 id="titulo"></h2>
+    <div id="corpo"></div>
+    <button id="fechar">Fechar</button>
+  </div></div>
+</div>
+<div id="barra">
+  <form id="chat"><input id="fala" maxlength="60" placeholder="Diga algo… (tente “oi”)" autocomplete="off"><button>Falar</button></form>
+  <button data-emote="👋" title="Acenar">👋</button>
+  <button data-emote="💃" title="Dançar">💃</button>
+  <button data-emote="❤️" title="Coração">❤️</button>
+  <button data-emote="💤" title="Sentar">💤</button>
+  <button id="bMapa">🗺️ Mapa</button>
+  <button id="bMissoes">📜 Missões</button>
+  <button id="bSom">🔊</button>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $("jogo"), tela = cv.getContext("2d");
+const rand = (a, b) => a + Math.random() * (b - a);
+const sorteia = v => v[Math.floor(Math.random() * v.length)];
+
+/* ---------- estado salvo ---------- */
+const CHAVE = "ilha-capivara-v1";
+let eu = { nome: "", moedas: 30, cor: "caramelo", chapeu: "", donos: ["caramelo"], conchas: 0, peixes: 0, frutas: 0, memorias: 0, feitas: [], sala: "praca" };
+try { Object.assign(eu, JSON.parse(localStorage.getItem(CHAVE) || "{}")); } catch (e) {}
+const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(eu)); } catch (e) {} };
+
+const CORES = { caramelo: ["#b9824f", 0], chocolate: ["#7a4f35", 40], mel: ["#dca85a", 40], nuvem: ["#cfd6dc", 80], morango: ["#e58a97", 100], menta: ["#79c4a4", 100], anil: ["#7f97d8", 120] };
+const CHAPEUS = { "": ["Sem chapéu", 0], laranja: ["Laranja na cabeça", 25], palha: ["Chapéu de palha", 50], bone: ["Boné", 50], laco: ["Laço", 40], flor: ["Flor", 30], cartola: ["Cartola", 120], mergulho: ["Máscara de mergulho", 90], coroa: ["Coroa", 250] };
+
+/* ---------- desenho básico ---------- */
+function elipse(c, x, y, rx, ry, cor) { c.fillStyle = cor; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill(); }
+function ret(c, x, y, w, h, cor, r = 0) { c.fillStyle = cor; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
+function tri(c, p, cor) { c.fillStyle = cor; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[2], p[3]); c.lineTo(p[4], p[5]); c.fill(); }
+function texto(c, t, x, y, tam, cor = "#1d2b36", alinha = "center") { c.font = `bold ${tam}px Trebuchet MS, sans-serif`; c.fillStyle = cor; c.textAlign = alinha; c.textBaseline = "middle"; c.fillText(t, x, y); }
+
+/* Capivara: (x,y) é o ponto no chão. */
+function capivara(c, x, y, o) {
+  const t = o.t || 0, cor = CORES[o.cor] ? CORES[o.cor][0] : o.cor;
+  const anda = o.andando ? Math.sin(t * 14) * 5 : 0;
+  const danca = o.emote === "💃" ? Math.sin(t * 10) * 8 : 0;
+  const senta = o.emote === "💤" ? 10 : 0;
+  c.save();
+  elipse(c, x, y, 34, 9, "#0003");
+  c.translate(x + danca, y - Math.abs(danca) + senta);
+  c.scale(o.lado || 1, 1);
+  if (!senta) { ret(c, -18, -18 + anda * .5, 12, 18 - anda * .5, "#5b3a27", 5); ret(c, 8, -18 - anda * .5, 12, 18 + anda * .5, "#5b3a27", 5); }
+  elipse(c, -2, -38, 30, 30, cor);
+  elipse(c, 2, -32, 18, 19, "#fff3");
+  if (o.emote === "👋") { c.save(); c.translate(22, -46); c.rotate(-1.9 + Math.sin(t * 12) * .4); ret(c, 0, -5, 24, 11, cor, 6); c.restore(); }
+  else ret(c, 14, -42, 11, 24, cor, 6);
+  // cabeça
+  elipse(c, -10, -90, 7, 8, cor); elipse(c, -10, -90, 3, 4, "#6d4430");
+  elipse(c, 14, -92, 7, 8, cor); elipse(c, 14, -92, 3, 4, "#6d4430");
+  ret(c, -20, -90, 52, 40, cor, 18);
+  ret(c, 14, -76, 24, 25, "#0002", 10);
+  elipse(c, 34, -70, 3, 4, "#3a2418");
+  c.strokeStyle = "#3a2418"; c.lineWidth = 2; c.beginPath(); c.moveTo(22, -57); c.quadraticCurveTo(29, -53, 36, -58); c.stroke();
+  if (senta) { c.beginPath(); c.moveTo(3, -74); c.lineTo(13, -74); c.stroke(); }
+  else { elipse(c, 8, -75, 4, 5, "#1d1410"); elipse(c, 9, -77, 1.5, 1.5, "#fff"); }
+  elipse(c, 8, -64, 5, 3, "#e8707866");
+  chapeu(c, o.chapeu);
+  c.restore();
+}
+function chapeu(c, id) {
+  if (id === "laranja") { elipse(c, 3, -101, 12, 11, "#f59b23"); elipse(c, 8, -112, 6, 3, "#4a9a3b"); }
+  if (id === "palha") { elipse(c, 3, -90, 34, 7, "#e9c46a"); ret(c, -13, -108, 32, 18, "#e9c46a", 9); ret(c, -13, -97, 32, 5, "#c0453b"); }
+  if (id === "bone") { c.fillStyle = "#2d7dd2"; c.beginPath(); c.arc(3, -89, 21, Math.PI, 0); c.fill(); ret(c, 18, -94, 20, 6, "#1f5c9e", 3); }
+  if (id === "laco") { tri(c, [-4, -90, -20, -101, -20, -80], "#e8457a"); tri(c, [-4, -90, 12, -101, 12, -80], "#e8457a"); elipse(c, -4, -90, 5, 5, "#b52d5a"); }
+  if (id === "flor") { for (let i = 0; i < 5; i++) elipse(c, -8 + Math.cos(i * 1.26) * 8, -91 + Math.sin(i * 1.26) * 8, 6, 6, "#ff7fb0"); elipse(c, -8, -91, 5, 5, "#ffd23f"); }
+  if (id === "cartola") { ret(c, -18, -93, 42, 7, "#22252b", 3); ret(c, -10, -124, 26, 32, "#22252b", 4); ret(c, -10, -101, 26, 6, "#c0453b"); }
+  if (id === "mergulho") { ret(c, -16, -100, 40, 16, "#f2b705", 8); ret(c, -11, -97, 13, 10, "#9fe3f5", 4); ret(c, 6, -97, 13, 10, "#9fe3f5", 4); ret(c, -22, -108, 6, 26, "#f2b705", 3); }
+  if (id === "coroa") { ret(c, -12, -100, 30, 12, "#ffcf3f"); for (let i = 0; i < 3; i++) tri(c, [-12 + i * 10, -99, -7 + i * 10, -115, -2 + i * 10, -99], "#ffcf3f"); elipse(c, 3, -94, 3, 3, "#d6336c"); }
+}
+
+/* ---------- cenários ---------- */
+function ceu(a, b) { const g = tela.createLinearGradient(0, 0, 0, 340); g.addColorStop(0, a); g.addColorStop(1, b); tela.fillStyle = g; tela.fillRect(0, 0, 960, 600); }
+function nuvens(t) { for (let i = 0; i < 4; i++) { const x = ((t * 8 + i * 290) % 1200) - 120, y = 50 + (i % 2) * 45; elipse(tela, x, y, 48, 18, "#fffc"); elipse(tela, x + 30, y - 12, 30, 20, "#fffc"); } }
+function palmeira(x, y, s = 1) { tela.save(); tela.translate(x, y); tela.scale(s, s); tela.strokeStyle = "#8a5a33"; tela.lineWidth = 18; tela.lineCap = "round"; tela.beginPath(); tela.moveTo(0, 0); tela.quadraticCurveTo(14, -80, 4, -160); tela.stroke(); for (let i = 0; i < 6; i++) { tela.save(); tela.translate(4, -160); tela.rotate(i * 1.047 + .3); elipse(tela, 45, 0, 50, 13, i % 2 ? "#2e8b4e" : "#3aa35c"); tela.restore(); } elipse(tela, -4, -150, 9, 9, "#6b4226"); elipse(tela, 14, -152, 9, 9, "#6b4226"); tela.restore(); }
+function casa(x, y, w, parede, telhado, nome) { ret(tela, x, y, w, 150, parede, 6); tri(tela, [x - 20, y + 4, x + w / 2, y - 80, x + w + 20, y + 4], telhado); ret(tela, x + w / 2 - 28, y + 70, 56, 80, "#6b4226", 26); ret(tela, x + 18, y + 45, 40, 40, "#bfe9ff", 6); ret(tela, x + w - 58, y + 45, 40, 40, "#bfe9ff", 6); ret(tela, x + w / 2 - 70, y + 14, 140, 30, "#fff8e8", 8); texto(tela, nome, x + w / 2, y + 30, 18); }
+function mar(y, h, t) { ret(tela, 0, y, 960, h, "#2f9fd0"); tela.strokeStyle = "#ffffff88"; tela.lineWidth = 3; for (let i = 0; i < 14; i++) { const x = (i * 140 + Math.sin(t + i) * 30) % 960, yy = y + 15 + (i * 37) % (h - 20); tela.beginPath(); tela.moveTo(x, yy); tela.quadraticCurveTo(x + 15, yy - 8, x + 30, yy); tela.stroke(); } }
+
+const SALAS = {
+  praca: { nome: "Praça da Jaca", chao: [300, 570], musica: [523, 659, 784, 659, 587, 698, 880, 698],
+    portas: [{ x: 60, y: 420, para: "praia", nome: "← Praia" }, { x: 900, y: 420, para: "pier", nome: "Píer →" }, { x: 210, y: 320, para: "cafe", nome: "Café" }, { x: 750, y: 320, para: "loja", nome: "Loja" }],
+    objetos: [{ x: 480, y: 340, nome: "🍍 Chuva de Frutas", acao: () => jogoFrutas() }],
+    fundo(t) { ceu("#7ecbf5", "#dff6ff"); nuvens(t); ret(tela, 0, 260, 960, 340, "#8ed06c"); elipse(tela, 480, 450, 400, 120, "#e8cf9a"); casa(130, 160, 160, "#f4a261", "#9c3d54", "CAFÉ"); casa(670, 160, 160, "#8ecae6", "#2a6f97", "LOJA"); palmeira(370, 300, .9); palmeira(600, 300, .8); ret(tela, 430, 265, 100, 60, "#c98a4b", 10); texto(tela, "🍍🍌🥭", 480, 295, 24); } },
+  praia: { nome: "Praia do Sossego", chao: [350, 570], musica: [392, 494, 587, 494, 440, 523, 659, 523],
+    portas: [{ x: 900, y: 440, para: "praca", nome: "Praça →" }], objetos: [],
+    fundo(t) { ceu("#ffb677", "#ffe9c2"); elipse(tela, 760, 120, 55, 55, "#fff1a8"); nuvens(t); mar(220, 120, t); ret(tela, 0, 320, 960, 280, "#f3d9a0"); palmeira(110, 430, 1.3); palmeira(830, 360, .9); tri(tela, [300, 330, 400, 250, 500, 330], "#e8457a"); ret(tela, 397, 320, 6, 60, "#7a4f35"); ret(tela, 560, 390, 130, 50, "#5ab8c4", 8); ret(tela, 560, 405, 130, 8, "#fff"); } },
+  pier: { nome: "Píer do Pescador", chao: [380, 540], musica: [330, 392, 440, 392, 294, 349, 440, 349],
+    portas: [{ x: 60, y: 450, para: "praca", nome: "← Praça" }],
+    objetos: [{ x: 760, y: 420, nome: "🎣 Pescar", acao: () => jogoPesca() }],
+    fundo(t) { ceu("#6a7fd1", "#ffc6a8"); nuvens(t); mar(240, 360, t); for (let x = 40; x < 960; x += 130) ret(tela, x, 440, 20, 140, "#5b3a27"); ret(tela, 0, 360, 830, 200, "#b07d4f"); for (let x = 0; x < 830; x += 46) ret(tela, x, 360, 3, 200, "#8a5a33"); ret(tela, 750, 300, 6, 100, "#5b3a27"); tela.strokeStyle = "#fff"; tela.lineWidth = 2; tela.beginPath(); tela.moveTo(753, 300); tela.lineTo(880, 470 + Math.sin(t * 3) * 6); tela.stroke(); elipse(tela, 880, 470 + Math.sin(t * 3) * 6, 8, 8, "#e63946"); } },
+  cafe: { nome: "Café Cochilo", chao: [340, 560], musica: [440, 554, 659, 554, 494, 622, 740, 622],
+    portas: [{ x: 70, y: 450, para: "praca", nome: "← Sair" }],
+    objetos: [{ x: 730, y: 430, nome: "🃏 Jogo da Memória", acao: () => jogoMemoria() }],
+    fundo(t) { ret(tela, 0, 0, 960, 600, "#f7c59f"); for (let x = 0; x < 960; x += 80) ret(tela, x, 0, 40, 300, "#f4b886"); ret(tela, 0, 300, 960, 300, "#a9714b"); for (let y = 340; y < 600; y += 50) ret(tela, 0, y, 960, 3, "#8a5a33"); ret(tela, 300, 190, 360, 130, "#7a4f35", 10); ret(tela, 285, 185, 390, 18, "#fff8e8", 8); texto(tela, "☕ 🧁 🍩 🧃", 480, 165, 34); ret(tela, 400, 60, 160, 50, "#2f3e46", 10); texto(tela, "CAFÉ COCHILO", 480, 85, 18, "#fff"); for (const x of [200, 730]) { ret(tela, x - 6, 430, 12, 50, "#5b3a27"); elipse(tela, x, 430, 60, 18, "#fff8e8"); texto(tela, "☕", x + Math.sin(t) * 2, 415, 22); } } },
+  loja: { nome: "Loja da Dona Jaca", chao: [360, 560], musica: [587, 740, 880, 740, 659, 784, 988, 784],
+    portas: [{ x: 70, y: 450, para: "praca", nome: "← Sair" }],
+    objetos: [{ x: 480, y: 340, nome: "🛍️ Comprar", acao: () => abrirLoja() }],
+    fundo() { ret(tela, 0, 0, 960, 600, "#b8e0d2"); ret(tela, 0, 320, 960, 280, "#d9b38c"); for (const x of [90, 630]) { for (const y of [130, 230]) ret(tela, x, y, 240, 12, "#7a4f35", 4); texto(tela, "👒 🧢 🎩", x + 120, 108, 40); texto(tela, "🎀 👑 🌸", x + 120, 208, 40); } ret(tela, 360, 220, 240, 100, "#e76f51", 12); texto(tela, "LOJA DA DONA JACA", 480, 255, 19, "#fff"); } },
+};
+
+/* ---------- personagens ---------- */
+const bicho = (o) => Object.assign({ x: 480, y: 460, tx: 480, ty: 460, lado: 1, andando: false, fala: "", falaAte: 0, emote: "", emoteAte: 0, t: rand(0, 9) }, o);
+const jogador = bicho({ jogador: true });
+const NPCS = {
+  praca: [bicho({ nome: "Tico", cor: "mel", chapeu: "bone", x: 360, frases: ["Bora pegar frutas?", "Hoje tá um dia lindo!", "Já viu a loja nova?"] })],
+  praia: [bicho({ nome: "Bia Brisa", cor: "morango", chapeu: "flor", x: 300, frases: ["As conchas brilham na areia…", "Eu moraria na praia!", "Passou protetor?"] })],
+  pier: [bicho({ nome: "Seu Nuvem", cor: "nuvem", chapeu: "palha", x: 640, frases: ["Paciência é a alma da pescaria.", "Ontem peguei um peixe DESSE tamanho!", "Puxe quando a barra estiver no verde."] })],
+  cafe: [bicho({ nome: "Cida", cor: "chocolate", chapeu: "laco", x: 380, frases: ["Um cafezinho?", "Desafio você na memória!", "O bolo de milho acabou de sair."] })],
+  loja: [bicho({ nome: "Dona Jaca", cor: "menta", chapeu: "laranja", x: 640, frases: ["Chegaram chapéus novos!", "Aceito sementes douradas.", "Essa coroa é a sua cara."] })],
+};
+
+function falar(p, t) { p.fala = t; p.falaAte = agora + 4; }
+function emocionar(p, e) { p.emote = e; p.emoteAte = agora + (e === "💤" ? 30 : 3); p.tx = p.x; p.ty = p.y; }
+function moedas(n, msg) { eu.moedas += n; salvar(); if (n > 0) { aviso(`+${n} 🌟 ${msg || ""}`); bip([784, 1047]); } checarMissoes(); }
+let avisoT = "", avisoAte = 0;
+function aviso(t) { avisoT = t; avisoAte = agora + 2.5; }
+
+/* ---------- conchas ---------- */
+let conchas = [];
+function espalharConchas() { conchas = Array.from({ length: 4 }, () => ({ x: rand(180, 780), y: rand(460, 560) })); }
+espalharConchas();
+
+/* ---------- missões ---------- */
+const MISSOES = [
+  { id: "conchas", txt: "Junte 5 conchas na praia", val: () => eu.conchas, meta: 5, premio: 30 },
+  { id: "frutas", txt: "Pegue 20 frutas na Chuva de Frutas", val: () => eu.frutas, meta: 20, premio: 40 },
+  { id: "peixes", txt: "Pesque 3 peixes no píer", val: () => eu.peixes, meta: 3, premio: 40 },
+  { id: "memoria", txt: "Vença o Jogo da Memória", val: () => eu.memorias, meta: 1, premio: 40 },
+  { id: "estilo", txt: "Compre algo na loja", val: () => eu.donos.length - 1, meta: 1, premio: 20 },
+];
+function checarMissoes() {
+  for (const m of MISSOES) if (!eu.feitas.includes(m.id) && m.val() >= m.meta) { eu.feitas.push(m.id); eu.moedas += m.premio; salvar(); aviso(`Missão cumprida! +${m.premio} 🌟`); bip([523, 659, 784, 1047]); }
+}
+
+/* ---------- navegação ---------- */
+let destino = null;
+function irPara(sala, x) {
+  eu.sala = sala; salvar(); destino = null;
+  const [min, max] = SALAS[sala].chao;
+  jogador.x = jogador.tx = x ?? 480;
+  jogador.y = jogador.ty = Math.min(max, Math.max(min, 480));
+  jogador.emote = "";
+  if (sala === "praia") espalharConchas();
+}
+function andarAte(x, y) {
+  const [min, max] = SALAS[eu.sala].chao;
+  jogador.tx = Math.min(930, Math.max(30, x));
+  jogador.ty = Math.min(max, Math.max(min, y));
+  jogador.emote = "";
+}
+const alvos = () => [...SALAS[eu.sala].portas, ...SALAS[eu.sala].objetos];
+
+cv.addEventListener("pointerdown", e => {
+  if (bloqueado()) return;
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) * 960 / r.width, y = (e.clientY - r.top) * 600 / r.height;
+  destino = alvos().find(a => Math.abs(a.x - x) < 90 && Math.abs(a.y - y) < 35) || null;
+  if (destino) andarAte(destino.x, destino.y + 30); else andarAte(x, y);
+});
+const teclas = new Set();
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key.startsWith("Arrow")) { teclas.add(e.key); e.preventDefault(); }
+  if (e.key === "Escape" && $("janela").classList.contains("aberta")) fecharJanela();
+});
+addEventListener("keyup", e => teclas.delete(e.key));
+addEventListener("blur", () => teclas.clear());
+const bloqueado = () => $("inicio").classList.contains("aberta") || $("janela").classList.contains("aberta");
+
+function mover(p, dt, vel) {
+  const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy);
+  p.andando = d > 3;
+  if (p.andando) { const s = Math.min(d, vel * dt); p.x += dx / d * s; p.y += dy / d * s; if (Math.abs(dx) > 4) p.lado = Math.sign(dx); }
+}
+
+/* ---------- conversa ---------- */
+function responder(msg) {
+  const n = NPCS[eu.sala][0], m = msg.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  let r = sorteia(n.frases);
+  if (/\b(oi+|ola|eai|bom dia|boa tarde|boa noite)\b/.test(m)) r = `Oi, ${eu.nome}! 👋`;
+  else if (/tchau|ate mais/.test(m)) r = "Até mais! Volte sempre.";
+  else if (/nome|quem/.test(m)) r = `Eu sou ${n.nome}!`;
+  else if (/semente|moeda|dinheiro/.test(m)) r = "Ganhe sementes nos minijogos e missões.";
+  else if (/peixe|pesca/.test(m)) r = "A pescaria fica no píer, do lado da praça.";
+  else if (/loja|chapeu|roupa/.test(m)) r = "A loja da Dona Jaca fica na praça.";
+  else if (/danc/.test(m)) { r = "Adoro dançar!"; emocionar(n, "💃"); }
+  setTimeout(() => { falar(n, r); n.lado = jogador.x < n.x ? -1 : 1; }, 900);
+}
+$("chat").addEventListener("submit", e => {
+  e.preventDefault();
+  const t = $("fala").value.trim();
+  if (!t || bloqueado()) return;
+  falar(jogador, t); responder(t); $("fala").value = ""; $("fala").blur();
+});
+for (const b of document.querySelectorAll("[data-emote]")) b.onclick = () => { if (!bloqueado()) emocionar(jogador, b.dataset.emote); };
+
+/* ---------- janelas ---------- */
+let limpar = null;
+function abrirJanela(titulo) {
+  if (limpar) { limpar(); limpar = null; }
+  teclas.clear();
+  $("titulo").textContent = titulo;
+  $("corpo").replaceChildren();
+  $("janela").classList.add("aberta");
+  return $("corpo");
+}
+function fecharJanela() { if (limpar) { limpar(); limpar = null; } $("janela").classList.remove("aberta"); }
+$("fechar").onclick = fecharJanela;
+const el = (tag, txt, props) => { const e = document.createElement(tag); if (txt != null) e.textContent = txt; return Object.assign(e, props); };
+
+$("bMapa").onclick = () => {
+  if ($("inicio").classList.contains("aberta")) return;
+  const c = abrirJanela("Mapa da ilha"), g = el("div", null, { className: "grade" });
+  for (const [id, s] of Object.entries(SALAS)) g.append(el("button", s.nome, { className: id === eu.sala ? "forte" : "", onclick: () => { irPara(id); fecharJanela(); } }));
+  c.append(g);
+};
+$("bMissoes").onclick = () => {
+  if ($("inicio").classList.contains("aberta")) return;
+  const c = abrirJanela("Missões");
+  for (const m of MISSOES) c.append(el("p", `${eu.feitas.includes(m.id) ? "✅" : "⬜"} ${m.txt} (${Math.min(m.val(), m.meta)}/${m.meta}) · ${m.premio} 🌟`));
+};
+
+function abrirLoja() {
+  const c = abrirJanela(`Loja · você tem ${eu.moedas} 🌟`), g = el("div", null, { className: "grade" });
+  const itens = [...Object.entries(CHAPEUS).map(([id, [nome, preco]]) => ({ tipo: "chapeu", id, nome, preco })), ...Object.entries(CORES).map(([id, [, preco]]) => ({ tipo: "cor", id, nome: "Pelo " + id, preco }))];
+  for (const it of itens) {
+    const dono = it.id === "" || eu.donos.includes(it.id), usando = eu[it.tipo] === it.id;
+    const caixa = el("div", null, { className: "item" }), mini = el("canvas", null, { width: 160, height: 160 }), m = mini.getContext("2d");
+    m.scale(1.15, 1.15);
+    capivara(m, 66, 134, { cor: it.tipo === "cor" ? it.id : eu.cor, chapeu: it.tipo === "chapeu" ? it.id : eu.chapeu });
+    caixa.append(mini, el("span", it.nome), el("button", usando ? "Usando" : dono ? "Usar" : `${it.preco} 🌟`, { disabled: usando || (!dono && eu.moedas < it.preco), className: dono ? "" : "forte", onclick: () => {
+      if (!dono) { eu.moedas -= it.preco; eu.donos.push(it.id); bip([659, 988]); }
+      eu[it.tipo] = it.id; salvar(); checarMissoes(); abrirLoja();
+    } }));
+    g.append(caixa);
+  }
+  c.append(g);
+}
+
+/* Minijogo 1: Chuva de Frutas */
+function jogoFrutas() {
+  const c = abrirJanela("Chuva de Frutas");
+  c.append(el("p", "Mova o mouse, o dedo ou as setas. Pegue frutas, desvie dos cocos! 30 segundos."));
+  const m = el("canvas", null, { width: 480, height: 320 }); m.style.cssText = "width:100%;max-width:420px;height:auto;touch-action:none;border-radius:10px";
+  c.append(m);
+  const g = m.getContext("2d");
+  let x = 240, itens = [], pontos = 0, resta = 30, prox = 0, ant = performance.now(), id, piscar = 0;
+  m.onpointermove = m.onpointerdown = e => { const r = m.getBoundingClientRect(); x = (e.clientX - r.left) * 480 / r.width; };
+  const quadro = now => {
+    const dt = Math.min(.05, (now - ant) / 1000); ant = now; resta -= dt; prox -= dt; piscar -= dt;
+    if (teclas.has("ArrowLeft")) x -= 340 * dt;
+    if (teclas.has("ArrowRight")) x += 340 * dt;
+    x = Math.max(30, Math.min(450, x));
+    if (prox <= 0) { prox = .45; const coco = Math.random() < .25; itens.push({ x: rand(20, 460), y: -20, v: rand(120, 200) + (30 - resta) * 3, coco, e: coco ? "🥥" : sorteia(["🍍", "🍌", "🥭", "🍓", "🍊"]) }); }
+    for (const i of itens) {
+      i.y += i.v * dt;
+      if (i.y > 245 && i.y < 290 && Math.abs(i.x - x) < 36) { i.fora = true; if (i.coco) { pontos = Math.max(0, pontos - 3); piscar = .25; bip([150]); } else { pontos++; eu.frutas++; bip([880]); } }
+    }
+    itens = itens.filter(i => !i.fora && i.y < 340);
+    ret(g, 0, 0, 480, 320, piscar > 0 ? "#ffb4a2" : "#bfe9ff"); ret(g, 0, 300, 480, 20, "#8ed06c");
+    for (const i of itens) texto(g, i.e, i.x, i.y, 30);
+    capivara(g, x, 310, { cor: eu.cor, chapeu: eu.chapeu });
+    texto(g, `🍍 ${pontos}`, 14, 20, 22, "#1d2b36", "left"); texto(g, `⏱ ${Math.max(0, Math.ceil(resta))}`, 466, 20, 22, "#1d2b36", "right");
+    if (resta > 0) id = requestAnimationFrame(quadro);
+    else { c.append(el("p", `Fim! Você ganhou ${pontos} 🌟`), el("button", "Jogar de novo", { className: "forte", onclick: jogoFrutas })); moedas(pontos); }
+  };
+  id = requestAnimationFrame(quadro);
+  limpar = () => { cancelAnimationFrame(id); salvar(); checarMissoes(); };
+}
+
+/* Minijogo 2: Pescaria */
+function jogoPesca() {
+  const c = abrirJanela("Pescaria");
+  const info = el("p", "Lance a linha e espere o peixe morder.");
+  const m = el("canvas", null, { width: 400, height: 50 }); m.style.cssText = "width:100%;max-width:400px;height:auto;margin:0 auto";
+  const bt = el("button", "🎣 Lançar", { className: "forte" });
+  c.append(info, m, bt);
+  const g = m.getContext("2d");
+  let fase = "parado", timer, id, pos = 0, alvo = 0, peixe;
+  const PEIXES = [["🐟 Lambari", 8, 80], ["🐠 Peixe-palhaço", 14, 64], ["🐡 Baiacu", 20, 50], ["🦑 Lula", 26, 42], ["👢 Bota velha", 2, 90]];
+  const desenha = now => {
+    ret(g, 0, 0, 400, 50, "#2f3e46", 10);
+    if (fase === "fisgado") { ret(g, alvo, 5, peixe[2], 40, "#52b788", 8); pos = (Math.sin(now / 320) + 1) * 196; ret(g, pos, 0, 8, 50, "#ffcf3f", 3); }
+    id = requestAnimationFrame(desenha);
+  };
+  id = requestAnimationFrame(desenha);
+  bt.onclick = () => {
+    if (fase === "parado") {
+      fase = "esperando"; bt.disabled = true; info.textContent = "Shhh… esperando…";
+      timer = setTimeout(() => { fase = "fisgado"; peixe = sorteia(PEIXES); alvo = rand(10, 390 - peixe[2]); bt.disabled = false; bt.textContent = "Puxar!"; info.textContent = "Mordeu! Puxe quando o amarelo estiver no verde."; bip([988, 988]); }, rand(1200, 3500));
+    } else if (fase === "fisgado") {
+      if (pos + 8 >= alvo && pos <= alvo + peixe[2]) { if (!peixe[0].startsWith("👢")) eu.peixes++; info.textContent = `Você pegou: ${peixe[0]} (+${peixe[1]} 🌟)`; moedas(peixe[1]); }
+      else { info.textContent = "Escapou! Tente de novo."; bip([200, 150]); }
+      fase = "parado"; bt.textContent = "🎣 Lançar";
+    }
+  };
+  limpar = () => { clearTimeout(timer); cancelAnimationFrame(id); };
+}
+
+/* Minijogo 3: Memória */
+function jogoMemoria() {
+  const c = abrirJanela("Jogo da Memória");
+  const info = el("p", "Ache os 8 pares."), grade = el("div", null, { id: "memoria" });
+  c.append(info, grade);
+  const cartas = ["🍩", "🧁", "☕", "🥥", "🐠", "🌺", "🍍", "🐚"].flatMap(x => [x, x]).sort(() => Math.random() - .5);
+  let abertas = [], pares = 0, erros = 0, timer;
+  cartas.forEach(figura => {
+    const b = el("button", "");
+    b.setAttribute("aria-label", "carta");
+    b.onclick = () => {
+      if (abertas.length === 2 || b.textContent) return;
+      b.textContent = figura; b.className = "virada"; abertas.push(b);
+      if (abertas.length < 2) return;
+      const [a, z] = abertas;
+      if (a.textContent === z.textContent) {
+        abertas = []; pares++; bip([660, 880]);
+        if (pares === 8) { const premio = Math.max(10, 40 - erros * 2); eu.memorias++; info.textContent = `Você venceu com ${erros} erros! +${premio} 🌟`; moedas(premio); c.append(el("button", "Jogar de novo", { className: "forte", onclick: jogoMemoria })); }
+      } else { erros++; timer = setTimeout(() => { for (const x of abertas) { x.textContent = ""; x.className = ""; } abertas = []; }, 800); }
+    };
+    grade.append(b);
+  });
+  limpar = () => clearTimeout(timer);
+}
+
+/* ---------- som ---------- */
+let audio = null, mudo = false, nota = 0;
+function tom(f, dur, vol, tipo = "triangle") {
+  if (!audio || mudo) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = tipo; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
+}
+const bip = fs => fs.forEach((f, i) => setTimeout(() => tom(f, .15, .07, "square"), i * 90));
+setInterval(() => { if (document.hidden || !audio) return; const m = SALAS[eu.sala].musica; tom(m[nota % 8], .34, .035); if (nota % 4 === 0) tom(m[nota % 8] / 4, .9, .05, "sine"); nota++; }, 300);
+$("bSom").onclick = () => { mudo = !mudo; $("bSom").textContent = mudo ? "🔇" : "🔊"; };
+
+/* ---------- laço principal ---------- */
+let agora = 0, antes = performance.now();
+function balao(p) {
+  tela.font = "bold 16px Trebuchet MS, sans-serif";
+  const linhas = [""];
+  for (const w of p.fala.split(" ")) { const u = linhas.length - 1, t = (linhas[u] + " " + w).trim(); if (linhas[u] && tela.measureText(t).width > 200) linhas.push(w); else linhas[u] = t; }
+  const w = Math.max(...linhas.map(l => tela.measureText(l).width)) + 24, h = linhas.length * 20 + 12;
+  const x = Math.max(6, Math.min(954 - w, p.x - w / 2)), y = p.y - 135 - h;
+  ret(tela, x, y, w, h, "#fff", 12); tri(tela, [p.x - 8, y + h, p.x + 8, y + h, p.x, y + h + 10], "#fff");
+  linhas.forEach((l, i) => texto(tela, l, x + w / 2, y + 16 + i * 20, 16));
+}
+function quadro(now) {
+  const dt = Math.min(.05, (now - antes) / 1000); antes = now; agora += dt;
+  const sala = SALAS[eu.sala];
+  if (!bloqueado()) {
+    const dx = teclas.has("ArrowRight") - teclas.has("ArrowLeft"), dy = teclas.has("ArrowDown") - teclas.has("ArrowUp");
+    if (dx || dy) { destino = null; andarAte(jogador.x + dx * 20, jogador.y + dy * 20); }
+    mover(jogador, dt, 230);
+    if (destino && !jogador.andando) {
+      const d = destino; destino = null;
+      if (d.para) irPara(d.para, d.para === "praca" ? { praia: 140, pier: 820, cafe: 220, loja: 740 }[eu.sala] : d.para === "praia" ? 820 : 180);
+      else d.acao();
+    } else if (!destino && (dx || dy)) {
+      const d = alvos().find(a => Math.abs(a.x - jogador.x) < 40 && Math.abs(a.y + 30 - jogador.y) < 15);
+      if (d && d !== quadro.ultimo) { teclas.clear(); destino = d; }
+      quadro.ultimo = d;
+    }
+    if (eu.sala === "praia") {
+      const n = conchas.length;
+      conchas = conchas.filter(s => Math.hypot(s.x - jogador.x, s.y - jogador.y) > 30);
+      if (conchas.length < n) { eu.conchas++; moedas(3, "concha!"); if (!conchas.length) setTimeout(espalharConchas, 8000); }
+    }
+  }
+  const lista = [...NPCS[eu.sala], jogador];
+  for (const p of NPCS[eu.sala]) {
+    if (!p.andando && p.emote === "" && Math.random() < dt * .25) { p.tx = rand(200, 760); p.ty = rand(sala.chao[0] + 40, sala.chao[1]); }
+    mover(p, dt, 80);
+    if (Math.random() < dt * .06 && p.falaAte < agora) falar(p, sorteia(p.frases));
+  }
+  sala.fundo(agora);
+  for (const d of alvos()) {
+    tela.font = "bold 18px Trebuchet MS, sans-serif";
+    const w = tela.measureText(d.nome).width + 26;
+    ret(tela, d.x - w / 2, d.y - 17, w, 34, d.para ? "#fff8e8" : "#ffcf3f", 17);
+    texto(tela, d.nome, d.x, d.y, 18);
+  }
+  if (eu.sala === "praia") for (const s of conchas) texto(tela, "🐚", s.x, s.y - 8, 26);
+  if (jogador.andando) elipse(tela, jogador.tx, jogador.ty, 14, 6, "#ffffff99");
+  for (const p of lista.sort((a, b) => a.y - b.y)) {
+    p.t += dt;
+    if (p.emote && agora > p.emoteAte) p.emote = "";
+    const meu = p.jogador;
+    capivara(tela, p.x, p.y, meu ? Object.assign({}, p, { cor: eu.cor, chapeu: eu.chapeu }) : p);
+    const nome = meu ? eu.nome || "Você" : p.nome;
+    tela.font = "bold 14px Trebuchet MS, sans-serif";
+    const w = tela.measureText(nome).width + 14;
+    ret(tela, p.x - w / 2, p.y + 8, w, 20, meu ? "#ffcf3f" : "#fffd", 10);
+    texto(tela, nome, p.x, p.y + 18, 14);
+    if (p.emote) texto(tela, p.emote, p.x + 42, p.y - 100 + Math.sin(agora * 5) * 4, 28);
+  }
+  for (const p of lista) if (p.falaAte > agora) balao(p);
+  ret(tela, 12, 12, 250, 34, "#fffd", 17); texto(tela, sala.nome, 137, 29, 18);
+  ret(tela, 828, 12, 120, 34, "#fffd", 17); texto(tela, `🌟 ${eu.moedas}`, 888, 29, 18);
+  if (avisoAte > agora) { ret(tela, 310, 54, 340, 36, "#1d2b36dd", 18); texto(tela, avisoT, 480, 72, 17, "#fff"); }
+  requestAnimationFrame(quadro);
+}
+
+/* ---------- início ---------- */
+$("nome").value = eu.nome;
+$("formInicio").addEventListener("submit", e => {
+  e.preventDefault();
+  eu.nome = $("nome").value.trim() || "Capi"; salvar();
+  try { audio = audio || new AudioContext(); audio.resume(); } catch (err) {}
+  $("inicio").classList.remove("aberta");
+  $("nome").blur();
+  falar(NPCS[eu.sala][0], `Bem-vindo(a) à ilha, ${eu.nome}!`);
+});
+if (!SALAS[eu.sala]) eu.sala = "praca";
+irPara(eu.sala);
+requestAnimationFrame(quadro);
+</script>
+</body>
+</html>
