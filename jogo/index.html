@@ -174,6 +174,9 @@ const CORES = { caramelo: ["#b9824f", 0, "Caramelo"], chocolate: ["#7a4f35", 40,
 const CHAPEUS = { laranja: ["Laranja na cabeça", 25], palha: ["Chapéu de palha", 50], bone: ["Boné", 50], laco: ["Laço", 40], flor: ["Flor", 30], cartola: ["Cartola", 120], mergulho: ["Máscara de mergulho", 90], coroa: ["Coroa", 250], gorro: ["Gorro de lã", 60], pirata: ["Chapéu de pirata", 110], festa: ["Chapéu de festa", 35], fone: ["Fone de ouvido", 75] };
 const ROUPAS = { listrada: ["Camiseta listrada", 45], cachecol: ["Cachecol", 35], gravata: ["Gravata-borboleta", 30], capa: ["Capa vermelha", 130], colar: ["Colar de flores", 40], moletom: ["Moletom", 70], boia: ["Boia de praia", 55], macacao: ["Macacão jeans", 80] };
 
+/* Só do dev: ficam fora de TODOS, então não entram na loja, nos presentes nem nos visitantes */
+const EXCLUSIVO = { astronauta: "roupa", coroadev: "chapeu" };
+
 /* ---------- desenho com contorno de tinta ---------- */
 function pinta(c, cor, linha = 3) { if (cor) { c.fillStyle = cor; c.fill(); } if (linha) { c.strokeStyle = TINTA; c.lineWidth = linha; c.lineJoin = "round"; c.lineCap = "round"; c.stroke(); } }
 function elipse(c, x, y, rx, ry, cor, linha = 3) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); pinta(c, cor, linha); }
@@ -243,17 +246,19 @@ function capivara(c, x, y, o) {
   const orelha = t % 5.3 > 5 ? Math.sin(t * 40) * 3 : 0, piscando = t % 3.7 > 3.56;
   const danca = o.emote === "danca" ? Math.sin(t * 10) * 10 : 0;
   const senta = o.emote === "senta" ? 12 : 0;
+  const astro = o.roupa === "astronauta", pele = astro ? "#f4f6fa" : cor, bota = astro ? "#6d5bd0" : "#5b3a27";
   c.save();
   elipse(c, x, y, 36 - alt * .3, 9 - alt * .08, "#0002", 0);
   c.translate(x + danca, y - Math.abs(danca) + senta - alt - Math.abs(passo) * 4);
   c.rotate(passo * .035 + danca * .012);
   c.scale(o.emote === "gira" ? (Math.cos(t * 9) < 0 ? -1 : 1) * Math.max(.3, Math.abs(Math.cos(t * 9))) : o.giro || o.lado || 1, 1 + Math.sin(t * 2.6) * .014 + alt * .002);
-  if (!senta) { ret(c, -20, -18 + anda * .4, 14, 19 - anda * .4, "#5b3a27", 6); ret(c, 6, -18 - anda * .4, 14, 19 + anda * .4, "#5b3a27", 6); }
+  if (!senta) { ret(c, -20, -18 + anda * .4, 14, 19 - anda * .4, bota, 6); ret(c, 6, -18 - anda * .4, 14, 19 + anda * .4, bota, 6); }
   if (o.roupa === "capa") poli(c, [-16, -58, -44 - Math.abs(vento), -10 + vento, -8, -14], "#d62f3d");
+  if (astro) { ret(c, -46, -60, 24, 42, "#c3c9d8", 8); ret(c, -42, -52, 8, 14, "#ff9f45", 3, 2); }
   elipse(c, -2, -38, 30, 29, cor);
   roupa(c, o.roupa);
-  if (o.emote === "aceno") { c.save(); c.translate(18, -46); c.rotate(-1.4 + Math.sin(t * 12) * .4); ret(c, 0, -6, 26, 12, cor, 6); c.restore(); }
-  else { c.save(); c.translate(19, -42); c.rotate(o.emote === "danca" ? -2 + Math.sin(t * 10) * .6 : alt ? -1.9 : passo * .55); ret(c, -6, -3, 12, 25, cor, 6); c.restore(); }
+  if (o.emote === "aceno") { c.save(); c.translate(21, -36); c.rotate(-.55 + Math.sin(t * 12) * .35); ret(c, 0, -6, 32, 12, pele, 6); if (astro) ret(c, 22, -6, 10, 12, "#6d5bd0", 4, 2); c.restore(); }
+  else { c.save(); c.translate(19, -42); c.rotate(o.emote === "danca" ? -2 + Math.sin(t * 10) * .6 : alt ? -1.9 : passo * .55); ret(c, -6, -3, 12, 25, pele, 6); if (astro) ret(c, -6, 13, 12, 9, "#6d5bd0", 4, 2); c.restore(); }
   elipse(c, -12, -91 + orelha, 7, 9, cor); elipse(c, -12, -90 + orelha, 2.5, 4, "#6d4430", 0);
   elipse(c, 12, -93, 7, 9, cor); elipse(c, 12, -92, 2.5, 4, "#6d4430", 0);
   ret(c, -23, -92, 60, 44, cor, 20);
@@ -268,9 +273,17 @@ function capivara(c, x, y, o) {
   if (o.roupa === "gravata") { poli(c, [6, -47, -7, -55, -7, -39], "#2d7dd2"); poli(c, [6, -47, 19, -55, 19, -39], "#2d7dd2"); elipse(c, 6, -47, 4, 4, "#1f5c9e"); }
   if (o.roupa === "colar") for (let i = 0; i < 6; i++) elipse(c, -18 + i * 8, -48 + Math.sin(i * .63) * 8, 5, 5, ["#ff8fbc", "#ffd23f", "#fff"][i % 3], 2);
   c.translate(0, -Math.abs(passo) * 1.5 - alt * .12);
-  chapeu(c, o.chapeu);
+  if (astro) { /* capacete de vidro por cima do rosto; o chapéu vai em cima dele */
+    ret(c, -22, -50, 52, 10, "#6d5bd0", 5);
+    elipse(c, 7, -76, 44, 35, "#bfe9ff3d", 4);
+    c.beginPath(); c.ellipse(7, -76, 36, 27, 0, Math.PI * 1.08, Math.PI * 1.4); c.strokeStyle = "#fff"; c.lineWidth = 6; c.stroke();
+    c.translate(0, -19);
+  }
+  chapeu(c, o.chapeu, t);
   c.restore();
 }
+/* retrato em canvas pequeno: encolhe quando o traje do dev não caberia */
+function retrato(c, x, y, o) { const k = EXCLUSIVO[o.roupa] || EXCLUSIVO[o.chapeu] ? .8 : 1; c.save(); c.translate(x, y); c.scale(k, k); capivara(c, 0, 0, o); c.restore(); }
 function roupa(c, id) {
   const torso = () => { c.beginPath(); c.ellipse(-2, -38, 30, 29, 0, 0, Math.PI * 2); };
   if (id === "listrada" || id === "moletom" || id === "macacao") {
@@ -281,9 +294,26 @@ function roupa(c, id) {
     c.restore(); torso(); pinta(c, null);
     if (id === "macacao") { risco(c, [-14, -34, -18, -58], "#4573b5", 6); risco(c, [8, -34, 10, -58], "#4573b5", 6); }
   }
+  if (id === "astronauta") {
+    c.save(); torso(); c.clip(); ret(c, -35, -70, 70, 65, "#f4f6fa", 0, 0); ret(c, -35, -22, 70, 6, "#ff9f45", 0, 0); c.restore(); torso(); pinta(c, null);
+    ret(c, -20, -42, 26, 17, "#39406b", 4, 2);
+    for (const [i, q] of ["#ff5d6c", "#ffd23f", "#6fe3a1"].entries()) elipse(c, -14 + i * 7, -34, 2.6, 2.6, q, 1);
+  }
   if (id === "boia") { ret(c, -38, -34, 72, 17, "#ffd23f", 9); for (const x of [-22, 2]) ret(c, x, -34, 9, 17, "#e63946", 0, 2); }
 }
-function chapeu(c, id) {
+function chapeu(c, id, t = 0) {
+  if (id === "coroadev") {
+    poli(c, [-19, -88, -23, -112, -9, -101, 5, -120, 19, -101, 33, -112, 29, -88], "#ffcf3f");
+    ret(c, -20, -95, 50, 9, "#f2a81d", 3);
+    [[-23, -118], [5, -127], [33, -118]].forEach(([x, y], i) => {
+      const g = 1 + Math.sin(t * 3 + i * 2) * .5; /* halo pulsando */
+      elipse(c, x, y, 13 + g * 3, 13 + g * 3, "#aef3ff40", 0);
+      poli(c, [x - 9, y - 3, x - 5, y - 9, x + 5, y - 9, x + 9, y - 3, x, y + 10], "#8fecff", 2.5);
+      poli(c, [x - 4, y - 3, x + 4, y - 3, x, y + 7], "#e9fdff", 0); risco(c, [x - 8, y - 3, x + 8, y - 3], "#fff", 1.5);
+      const k = Math.max(0, Math.sin(t * 3 + i * 2)) * 13, a = x + 5, b = y - 7;
+      if (k > 1) poli(c, [a, b - k, a + k * .2, b - k * .2, a + k, b, a + k * .2, b + k * .2, a, b + k, a - k * .2, b + k * .2, a - k, b, a - k * .2, b - k * .2], "#fff", 1);
+    });
+  }
   if (id === "laranja") figura(c, "laranja", 3, -106, .85);
   if (id === "palha") { elipse(c, 4, -91, 37, 8, "#e9c46a"); ret(c, -13, -111, 34, 20, "#e9c46a", 10); ret(c, -13, -99, 34, 6, "#c0453b"); }
   if (id === "bone") { c.beginPath(); c.arc(4, -89, 23, Math.PI, 0); c.closePath(); pinta(c, "#2d7dd2"); ret(c, 22, -95, 22, 7, "#1f5c9e", 3); }
@@ -487,12 +517,14 @@ setInterval(sincronizar, 100);
 const tem = (o, k) => typeof k === "string" && Object.hasOwn(o, k);
 const num = (v, a, b, padrao) => Number.isFinite(v) ? limita(v, a, b) : padrao;
 const frase = (v, max) => typeof v === "string" ? v.replace(/[\p{C}\s]+/gu, " ").trim().slice(0, max) : "";
-function lerAmigo(j) {
+const devs = new Set();
+function lerAmigo(j, ehDev) {
+  const veste = (lista, id, tipo) => tem(lista, id) || (ehDev && tem(EXCLUSIVO, id) && EXCLUSIVO[id] === tipo) ? id : "";
   if (!j || typeof j !== "object" || !tem(SALAS, j.s)) return null;
   const x = num(j.x, 0, L, 300), y = num(j.y, 0, A, 780), o = v => v && typeof v === "object" ? v : {};
   return {
     nome: frase(j.n, 14) || "Capi", sala: j.s, x, y, tx: num(j.tx, 0, L, x), ty: num(j.ty, 0, A, y), lado: j.l === -1 ? -1 : 1,
-    cor: tem(CORES, j.c) ? j.c : "caramelo", chapeu: tem(CHAPEUS, j.h) ? j.h : "", roupa: tem(ROUPAS, j.r) ? j.r : "",
+    cor: tem(CORES, j.c) ? j.c : "caramelo", chapeu: veste(CHAPEUS, j.h, "chapeu"), roupa: veste(ROUPAS, j.r, "roupa"),
     rec: { frutas: num(o(j.rec).frutas, 0, 9999, 0), minhoca: num(o(j.rec).minhoca, 0, 9999, 0) },
     partida: tem(JOGOS, o(j.p).id) ? { id: j.p.id, pontos: num(j.p.pontos, 0, 9999, 0) } : null,
     f: { i: o(j.f).i, t: frase(o(j.f).t, 60) },
@@ -504,12 +536,12 @@ function atualizarAmigos(lista) {
   const vivos = new Set();
   for (const p of lista) {
     if (p.sameTab || p.kind !== "viewer") continue;
-    const d = lerAmigo(p.presence.j);
+    const d = lerAmigo(p.presence.j, devs.has(p.peer));
     if (!d) continue;
     vivos.add(p.peer);
     let a = amigos.get(p.peer);
     const novo = !a;
-    if (novo) { a = bicho({ amigo: true, visto: { f: d.f.i, g: d.g.i, b: d.b.i } }); amigos.set(p.peer, a); if (entrou) { placa(`${d.nome} chegou!`); bip([659, 880]); } }
+    if (novo) { setTimeout(mostrarCracha, 400); a = bicho({ amigo: true, visto: { f: d.f.i, g: d.g.i, b: d.b.i } }); amigos.set(p.peer, a); if (entrou) { placa(`${d.nome} chegou!`); bip([659, 880]); } }
     else if (a.ultimo === p.presence) continue;
     a.ultimo = p.presence;
     const pulou = novo || a.sala !== d.sala || Math.hypot(a.x - d.x, a.y - d.y) > 160;
@@ -532,7 +564,7 @@ async function conectar() {
     rede = room;
     room.onConnection(on => { situacao = on ? "online" : "conectando"; }, falhou);
     room.onPeers(m => atualizarAmigos(m.peers), falhou);
-    room.on?.("dev", m => { if (!m.sameTab) receberDev(m); }, () => {});
+    room.on?.("dev", m => { if (m.sameTab) return; if (m.data?.tipo === "cracha") { if (!devs.has(m.peer)) { devs.add(m.peer); const a = amigos.get(m.peer); if (a) a.ultimo = null; atualizarAmigos(room.peers()); } } else receberDev(m); }, () => {});
   } catch (e) { falhou(); }
 }
 function moverBolasAmigas(dt) {
@@ -564,7 +596,7 @@ $("bAmigos").onclick = () => {
     c.append(el("p", { online: amigos.size ? "Vocês estão na mesma ilha!" : "Conectado. Ninguém mais por aqui ainda.", conectando: "Conectando…", indisponivel: "O modo online não está disponível aqui. Abra o jogo pelo link do Claude, com sua conta. Você pode jogar sozinho normalmente." }[situacao]));
     for (const a of amigos.values()) {
       const li = el("div", null, { className: "amigo" }), cv2 = el("canvas", null, { width: 112, height: 124 }), g = cv2.getContext("2d"), info = el("div");
-      g.scale(.8, .8); capivara(g, 66, 142, { cor: a.cor, chapeu: a.chapeu, roupa: a.roupa });
+      g.scale(.8, .8); retrato(g, 66, 142, { cor: a.cor, chapeu: a.chapeu, roupa: a.roupa });
       info.append(el("h3", a.nome), el("span", a.partida ? `jogando ${JOGOS[a.partida.id]}` : SALAS[a.sala].nome));
       li.append(cv2, info, el("button", a.sala === eu.sala ? "Está aqui" : "Ir até", { className: "forte", disabled: a.sala === eu.sala, onclick: () => { const s = a.sala; fecharJanela(); viajar(s); } }));
       c.append(li);
@@ -783,14 +815,14 @@ function abrirLoja(aba = "hoje") {
   abas.append(el("button", "Hoje", { className: aba === "hoje" ? "forte" : "", onclick: () => abrirLoja("hoje") }), el("button", "Meu armário", { className: aba === "armario" ? "forte" : "", onclick: () => abrirLoja("armario") }));
   const d = new Date(), horas = Math.ceil((new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d) / 36e5);
   c.append(saldo, abas, el("p", aba === "hoje" ? (mundo.vitrine.length ? "Vitrine especial!" : `Muda em ${horas} h.`) : "Toque para vestir."));
-  const itens = aba === "hoje" ? vitrine() : [{ tipo: "chapeu", id: "", nome: "Sem chapéu" }, { tipo: "roupa", id: "", nome: "Sem roupa" }, { tipo: "cor", id: "caramelo", nome: "Pelo caramelo" }, ...TODOS.filter(i => eu.donos.includes(i.id))];
+  const itens = aba === "hoje" ? vitrine() : [{ tipo: "chapeu", id: "", nome: "Sem chapéu" }, { tipo: "roupa", id: "", nome: "Sem roupa" }, { tipo: "cor", id: "caramelo", nome: "Pelo caramelo" }, ...(dono ? [{ tipo: "roupa", id: "astronauta", nome: "Traje de astronauta (dev)" }, { tipo: "chapeu", id: "coroadev", nome: "Coroa de diamantes (dev)" }] : []), ...TODOS.filter(i => eu.donos.includes(i.id))];
   const g = el("div", null, { className: "grade" }), vitrines = [];
   for (const it of itens) {
-    const dono = it.id === "" || eu.donos.includes(it.id), usando = eu[it.tipo] === it.id;
+    const dono = it.id === "" || it.id in EXCLUSIVO || eu.donos.includes(it.id), usando = eu[it.tipo] === it.id;
     const caixa = el("div", null, { className: "item" }), mini = el("canvas", null, { width: 168, height: 168 }), m = mini.getContext("2d");
     const look = { cor: eu.cor, chapeu: eu.chapeu, roupa: eu.roupa, [it.tipo]: it.id }, atraso = vitrines.length * .6;
     m.scale(1.15, 1.15);
-    vitrines.push(t => { m.clearRect(0, 0, 150, 150); capivara(m, 68, 140, { ...look, t: t + atraso, emote: usando ? "aceno" : "" }); });
+    vitrines.push(t => { m.clearRect(0, 0, 150, 150); retrato(m, 68, 140, { ...look, t: t + atraso, emote: usando ? "aceno" : "" }); });
     caixa.append(mini, el("span", it.nome), el("button", usando ? "Usando" : dono ? "Vestir" : `${precoDe(it)}`, { disabled: usando || (!dono && eu.moedas < precoDe(it)), className: dono ? "" : "forte", onclick: () => {
       if (!dono) { eu.moedas -= precoDe(it); eu.donos.push(it.id); bip([659, 988]); }
       eu[it.tipo] = it.id; salvar(); checarMissoes(); abrirLoja(aba);
@@ -1080,8 +1112,14 @@ async function ligarMundo() {
 }
 async function ligarDono() {
   try { const u = await window.claude?.use?.("user"); dono = (await u?.isOwner()) === true; } catch (e) { dono = false; }
+  if (dono) mostrarCracha();
+  else { if (eu.roupa in EXCLUSIVO) eu.roupa = ""; if (eu.chapeu in EXCLUSIVO) eu.chapeu = ""; }
   $("bDev").hidden = $("bMapaMover").hidden = !dono;
 }
+
+/* avisa os jogos dos outros que este é o dev; repete porque mensagens podem se perder */
+function mostrarCracha() { if (dono && rede && amigos.size) rede.emit("dev", { tipo: "cracha" }).catch(() => {}); }
+setInterval(mostrarCracha, 8000);
 
 /* comandos para quem está online */
 function receberDev(m) {
@@ -1130,6 +1168,8 @@ function painelDev(aba = abaDev) {
     d = secao(`Itens: ${TODOS.filter(i => eu.donos.includes(i.id)).length} de ${TODOS.length}`);
     const q = lista("Item", itens, "*");
     linha(d, q, bt("Pegar", () => { for (const id of ids(q.value)) if (!eu.donos.includes(id)) eu.donos.push(id); salvar(); painelDev(); }, true));
+    const vestido = eu.roupa === "astronauta" && eu.chapeu === "coroadev";
+    linha(d, bt(vestido ? "Tirar traje de dev" : "Vestir traje de dev", () => { eu.roupa = vestido ? "" : "astronauta"; eu.chapeu = vestido ? "" : "coroadev"; salvar(); if (!vestido) { confete(); bip([523, 784, 1047]); } painelDev(); }, true));
     linha(d, bt("Abrir meu armário", () => abrirLoja("armario")));
     d = secao("Missões");
     linha(d, bt("Completar todas", () => { eu.feitas = MISSOES.map(m => m.id); salvar(); placa("Missões completas"); }), bt("Recomeçar", () => { eu.feitas = []; eu.conchas = eu.peixes = eu.frutas = eu.memorias = eu.bolas = 0; salvar(); placa("Missões zeradas"); }));
@@ -1274,7 +1314,7 @@ function balao(p) {
   const linhas = [""];
   for (const w of p.fala.split(" ")) { const u = linhas.length - 1, t = (linhas[u] + " " + w).trim(); if (linhas[u] && tela.measureText(t).width > 220) linhas.push(w); else linhas[u] = t; }
   const w = Math.max(...linhas.map(l => tela.measureText(l).width)) + 28, h = linhas.length * 26 + 14, visivel = cv.clientWidth / cam.k;
-  const x = limita(p.x - w / 2, cam.x + 6, cam.x + visivel - w - 6), y = p.y - 140 - h;
+  const x = limita(p.x - w / 2, cam.x + 6, cam.x + visivel - w - 6), y = p.y - 140 - h - ((p.jogador ? eu : p).roupa === "astronauta" ? 24 : 0);
   const k = limita((4 - p.falaAte + agora) * 6, 0, 1), e = calmo ? 1 : k < 1 ? k * 1.12 : 1;
   tela.save(); tela.translate(p.x, y + h + 13); tela.scale(e, e); tela.translate(-p.x, -y - h - 13);
   ret(tela, x, y, w, h, "#fff", 16);
@@ -1364,7 +1404,7 @@ function quadro(now) {
 
 /* ---------- início ---------- */
 $("nome").value = eu.nome;
-const capa = () => { const c = $("capaCapi").getContext("2d"); c.clearRect(0, 0, 320, 300); c.save(); c.scale(2, 2); capivara(c, 76, 140, { t: agora, emote: agora % 5 > 3 ? "aceno" : "", cor: eu.cor, chapeu: eu.chapeu || "laranja", roupa: eu.roupa }); c.restore(); };
+const capa = () => { const c = $("capaCapi").getContext("2d"); c.clearRect(0, 0, 320, 300); c.save(); c.scale(2, 2); retrato(c, 76, 140, { t: agora, emote: agora % 5 > 3 ? "aceno" : "", cor: eu.cor, chapeu: eu.chapeu || "laranja", roupa: eu.roupa }); c.restore(); };
 capa();
 $("formInicio").addEventListener("submit", e => {
   e.preventDefault();
