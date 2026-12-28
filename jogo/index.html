@@ -28,6 +28,21 @@
   .amigo{display:flex;align-items:center;gap:8px;text-align:left;border-bottom:2px dashed #23201d55;padding-bottom:6px}
   .amigo canvas{width:56px;height:62px;flex:none}
   .amigo div{flex:1;min-width:0;line-height:1.1;overflow-wrap:anywhere}
+  #bDev{position:absolute;left:10px;top:76px;background:#ffb3a7}
+  #bDev[hidden],#bMapaMover[hidden]{display:none}
+  .editando #barra,.editando #gestos,.editando #cantos,.editando #bJornal,.editando #bAmigos,.editando #bDev{display:none}
+  #editor{margin:8px;display:none;flex-wrap:wrap;gap:6px;justify-content:center;background:var(--papel);border:3px solid var(--tinta);border-radius:14px;padding:6px}
+  .editando #editor{display:flex}
+  #editor p{width:100%;text-align:center;line-height:1.1}
+  #editor button{padding:4px 10px}
+  #mapa.mover #ilha button{height:11%;border:3px dashed var(--tinta);touch-action:none;cursor:grab}
+  .campo{font:inherit;color:var(--tinta);background:#fff;border:3px solid var(--tinta);border-radius:10px;padding:6px 10px;min-width:0;width:100%}
+  .linha{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .linha .campo{flex:1 1 110px;width:auto}
+  .linha button{flex:0 1 auto}
+  .corpo label{text-align:left;display:block}
+  .secao{border-top:2px solid var(--tinta);padding-top:8px;text-align:left}
+  .abas{flex-wrap:wrap}
   #cantos{position:absolute;right:10px;bottom:10px;display:flex;gap:8px}
   #bBola{border-radius:50%}
   #bBola.mirando{background:#9fd8ff;box-shadow:0 0 0 4px #fff}
@@ -106,12 +121,14 @@
     <canvas id="jogo" aria-label="Ilha Capivara"></canvas>
     <button class="icone" id="bJornal" aria-label="Jornal"><svg viewBox="0 0 48 48"><path d="M12 7h27c5 0 5 8 0 8h-3v24c0 5-8 5-8 2H9c-5 0-5-8 0-8h3z" fill="#fff"/><path d="M18 17h12M18 24h12M18 31h7"/></svg></button>
     <button class="icone" id="bAmigos" aria-label="Amigos online"><svg viewBox="0 0 48 48"><circle cx="32" cy="17" r="7" fill="#9fd8ff"/><path d="M27 40c0-9 3-13 7-13 6 0 9 5 9 13z" fill="#9fd8ff"/><circle cx="17" cy="16" r="8" fill="#fff"/><path d="M5 41c0-10 5-14 12-14s12 4 12 14z" fill="#fff"/></svg><span id="quantos" hidden></span></button>
+    <button class="icone" id="bDev" aria-label="Painel do dev" hidden><svg viewBox="0 0 48 48"><path d="M41 13a11 11 0 0 1-15 13L13 40a4 4 0 0 1-6-6l14-13A11 11 0 0 1 34 6l-6 7 6 6z" fill="#fff"/></svg></button>
     <div id="cantos">
       <button class="icone" id="bMissoes" aria-label="Missões"><svg viewBox="0 0 48 48"><path d="M10 8l30 4-4 29-30-4z" fill="#fff"/><path d="M15 18l3 3 5-6M14 29l3 3 5-6M28 22l7 1M27 32l6 1"/></svg></button>
       <button class="icone" id="bBola" aria-label="Bola de neve" aria-pressed="false"><svg viewBox="0 0 48 48"><circle cx="24" cy="25" r="16" fill="#fff"/><path d="M15 23c1-5 5-8 9-8M31 32l2-3"/></svg></button>
     </div>
     <div id="placa" role="status"></div>
   </div>
+  <div id="editor"><p id="editorDica"></p><select class="campo" id="editorDeco" aria-label="Enfeite" style="flex:1 1 130px;width:auto"></select><button id="eAdd" class="forte">Pôr</button><button id="eMenor" aria-label="Diminuir">−</button><button id="eMaior" aria-label="Aumentar">+</button><button id="eApagar">Apagar</button><button id="eDesfazer">Desfazer</button><button id="ePronto" class="forte">Pronto</button></div>
   <div id="barra">
     <button class="icone" id="bGestos" aria-label="Emojis e gestos"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#ffd35c"/><path d="M17 19v2M31 19v2M15 29c5 8 13 8 18 0"/></svg></button>
     <form id="chat"><input id="fala" maxlength="60" placeholder="escreva para conversar" aria-label="Mensagem" autocomplete="off"><button aria-label="Enviar"><svg viewBox="0 0 48 48"><path d="M6 9l36 15L6 39l7-15z" fill="#9fd8ff"/><path d="M13 24h13"/></svg></button></form>
@@ -120,7 +137,7 @@
   <div id="gestos"></div>
 
   <div id="mapa">
-    <div id="topoMapa"><button class="icone" id="bVoltar" aria-label="Voltar"><svg viewBox="0 0 48 48"><path d="M5 24L22 8v9h20v14H22v9z" fill="#fff"/></svg></button><h2>MAPA</h2></div>
+    <div id="topoMapa"><button class="icone" id="bVoltar" aria-label="Voltar"><svg viewBox="0 0 48 48"><path d="M5 24L22 8v9h20v14H22v9z" fill="#fff"/></svg></button><h2>MAPA</h2><button id="bMapaMover" hidden>Mover</button></div>
     <div id="miolo">
       <div id="ilhaArea"><div id="ilha"><canvas width="540" height="1280"></canvas></div></div>
       <div id="painel"><canvas id="foto" width="360" height="360"></canvas><h3 id="lugarNome"></h3><p id="desc"></p><p id="quem"></p><button class="forte" id="bIr">IR</button></div>
@@ -293,33 +310,43 @@ function casa(x, base, w, h, parede, telhado, nome) { ret(tela, x, base - h, w, 
 function agua(y, h, t) { ret(tela, -10, y, 620, h, "#4bb3d6", 0, 4); for (let i = 0; i < 12; i++) { const x = (i * 137 + Math.sin(t + i) * 22) % 580, yy = y + 24 + (i * 71) % (h - 40); tela.beginPath(); tela.moveTo(x, yy); tela.quadraticCurveTo(x + 14, yy - 9, x + 28, yy); tela.quadraticCurveTo(x + 42, yy + 7, x + 54, yy - 2); tela.strokeStyle = "#fff"; tela.lineWidth = 3; tela.stroke(); } }
 function arcadeMaquina(x, y, cor, t) { poli(tela, [x - 45, y, x - 45, y - 150, x - 34, y - 185, x + 34, y - 185, x + 45, y - 150, x + 45, y], cor, 4); ret(tela, x - 32, y - 148, 64, 52, "#1d2633", 6); elipse(tela, x + Math.sin(t * 3 + x) * 18, y - 122 + Math.cos(t * 2 + x) * 12, 6, 6, "#7dffb0", 0); ret(tela, x - 40, y - 86, 80, 24, "#fbf7ee", 4); elipse(tela, x - 16, y - 74, 6, 6, "#e63946", 2); elipse(tela, x + 4, y - 74, 6, 6, "#ffd23f", 2); elipse(tela, x + 22, y - 74, 6, 6, "#4bb3d6", 2); }
 
+/* Mundo editável: só o dono grava (regra do banco), todos recebem ao vivo.
+   Guarda apenas o que mudou em relação ao jogo original. */
+const mundoVazio = () => ({ mapa: {}, lugares: {}, alvos: {}, pecas: {}, deco: {}, clima: "", vitrine: [], preco: 100, jornal: { t: "", txt: "" } });
+let mundo = mundoVazio(), pecasVistas = null;
+/* caixa: [centro x, base y, largura, altura] para o editor saber onde tocar */
+function peca(sala, id, caixa, desenha) {
+  const o = mundo.pecas[sala]?.[id] || { x: 0, y: 0 };
+  tela.save(); tela.translate(o.x, o.y); desenha(); tela.restore();
+  if (caixa) pecasVistas?.set(id, [caixa[0] + o.x, caixa[1] + o.y, caixa[2], caixa[3]]);
+}
 let farolAceso = false;
 const porta = (x, y, para, nome) => ({ x, y, para, nome });
 const SALAS = {
   praca: { nome: "Centro", desc: "O coração da ilha. Daqui saem os caminhos para a loja, o café e o fliperama.", mapa: [270, 576], topo: 500, musica: [523, 659, 784, 659, 587, 698, 880, 698],
     portas: [porta(110, 520, "loja", "Loja"), porta(300, 500, "arcade", "Fliperama"), porta(490, 520, "cafe", "Café"), porta(70, 800, "praia", "Praia"), porta(530, 800, "pier", "Porto"), porta(300, 930, "morro", "Morro Gelado")], objetos: [],
-    fundo(t) { ceu("#8fd0f0", "#e8f8ff"); nuvens(t); chao(430, "#9fd47a"); elipse(tela, 300, 720, 250, 160, "#ecd3a0"); casa(20, 470, 150, 140, "#f4a261", "#a63d52", "ROUPAS"); casa(225, 440, 150, 160, "#b69bd6", "#4d3b7a", "FLIPER"); casa(430, 470, 150, 140, "#8ecae6", "#2a6f97", "CAFÉ"); elipse(tela, 300, 700, 76, 32, "#c9d3da", 4); elipse(tela, 300, 692, 58, 22, "#4bb3d6"); ret(tela, 290, 640, 20, 52, "#c9d3da", 6); for (const l of [-1, 1]) { tela.beginPath(); tela.moveTo(300, 638); tela.quadraticCurveTo(300 + l * 34, 610 + Math.sin(t * 6) * 4, 300 + l * 40, 682); tela.strokeStyle = "#2f9fd0"; tela.lineWidth = 4; tela.stroke(); } tufos("#3f7d3a", 60, 650, 540, 660, 120, 900, 480, 920); } },
+    fundo(t) { ceu("#8fd0f0", "#e8f8ff"); nuvens(t); chao(430, "#9fd47a"); elipse(tela, 300, 720, 250, 160, "#ecd3a0"); peca("praca", "casaLoja", [95, 470, 170, 210], () => { casa(20, 470, 150, 140, "#f4a261", "#a63d52", "ROUPAS"); }); peca("praca", "casaFliper", [300, 440, 170, 230], () => { casa(225, 440, 150, 160, "#b69bd6", "#4d3b7a", "FLIPER"); }); peca("praca", "casaCafe", [505, 470, 170, 210], () => { casa(430, 470, 150, 140, "#8ecae6", "#2a6f97", "CAFÉ"); }); peca("praca", "fonte", [300, 732, 152, 130], () => { elipse(tela, 300, 700, 76, 32, "#c9d3da", 4); elipse(tela, 300, 692, 58, 22, "#4bb3d6"); ret(tela, 290, 640, 20, 52, "#c9d3da", 6); for (const l of [-1, 1]) { tela.beginPath(); tela.moveTo(300, 638); tela.quadraticCurveTo(300 + l * 34, 610 + Math.sin(t * 6) * 4, 300 + l * 40, 682); tela.strokeStyle = "#2f9fd0"; tela.lineWidth = 4; tela.stroke(); } }); tufos("#3f7d3a", 60, 650, 540, 660, 120, 900, 480, 920); } },
   loja: { nome: "Loja de Roupas", desc: "Chapéus, roupas e cores de pelo. A vitrine muda todo dia.", mapa: [135, 389], topo: 560, musica: [587, 740, 880, 740, 659, 784, 988, 784],
     portas: [porta(90, 900, "praca", "Sair")], objetos: [{ x: 300, y: 560, nome: "Ver vitrine", acao: () => abrirLoja() }],
-    fundo(t) { ret(tela, 0, 0, L, A, "#cfe8dc", 0, 0); for (let x = 30; x < L; x += 60) risco(tela, [x, 0, x, 520], "#b3d8c8", 14); chao(520, "#dcb48a"); for (let y = 600; y < A; y += 90) risco(tela, [0, y, L, y], "#b98d63", 3); ret(tela, 180, 70, 240, 60, "#fbf7ee", 8, 4); texto(tela, "roupas da Dona Jaca", 300, 100, 28); risco(tela, [40, 230, 560, 230], TINTA, 6); const dia = vitrine(); dia.slice(0, 4).forEach((it, i) => { const x = 0; tela.save(); tela.translate(90 + i * 140, 230); tela.rotate(Math.sin(t * 1.4 + i) * .06); tela.translate(0, -230); risco(tela, [x, 230, x, 255]); elipse(tela, x, 330, 58, 78, "#fbf7ee"); capivara(tela, x, 385, { [it.tipo]: it.id, cor: it.tipo === "cor" ? it.id : "nuvem", t: t + i * 1.3 }); tela.restore(); }); ret(tela, 190, 440, 220, 100, "#e76f51", 10, 4); texto(tela, "caixa", 300, 478, 30, "#fff"); } },
+    fundo(t) { ret(tela, 0, 0, L, A, "#cfe8dc", 0, 0); for (let x = 30; x < L; x += 60) risco(tela, [x, 0, x, 520], "#b3d8c8", 14); chao(520, "#dcb48a"); for (let y = 600; y < A; y += 90) risco(tela, [0, y, L, y], "#b98d63", 3); peca("loja", "letreiro", [300, 130, 240, 60], () => { ret(tela, 180, 70, 240, 60, "#fbf7ee", 8, 4); texto(tela, "roupas da Dona Jaca", 300, 100, 28); }); peca("loja", "varal", [300, 415, 520, 190], () => { risco(tela, [40, 230, 560, 230], TINTA, 6); const dia = vitrine(); dia.slice(0, 4).forEach((it, i) => { const x = 0; tela.save(); tela.translate(90 + i * 140, 230); tela.rotate(Math.sin(t * 1.4 + i) * .06); tela.translate(0, -230); risco(tela, [x, 230, x, 255]); elipse(tela, x, 330, 58, 78, "#fbf7ee"); capivara(tela, x, 385, { [it.tipo]: it.id, cor: it.tipo === "cor" ? it.id : "nuvem", t: t + i * 1.3 }); tela.restore(); }); }); peca("loja", "caixa", [300, 540, 220, 100], () => { ret(tela, 190, 440, 220, 100, "#e76f51", 10, 4); texto(tela, "caixa", 300, 478, 30, "#fff"); }); } },
   cafe: { nome: "Café Cochilo", desc: "Cheiro de bolo de milho e uma mesa com o jogo da memória.", mapa: [120, 757], topo: 560, musica: [440, 554, 659, 554, 494, 622, 740, 622],
     portas: [porta(90, 900, "praca", "Sair")], objetos: [{ x: 430, y: 700, nome: "Jogo da memória", acao: () => jogoMemoria() }],
-    fundo(t) { ret(tela, 0, 0, L, A, "#f7c8a0", 0, 0); for (let x = 20; x < L; x += 80) ret(tela, x, -5, 34, 500, "#f2b68a", 0, 0); chao(500, "#b57a50"); for (let y = 580; y < A; y += 80) risco(tela, [0, y, L, y], "#8a5a33", 3); ret(tela, 160, 90, 280, 80, "#2f3e46", 10, 4); texto(tela, "Café Cochilo", 300, 130, 40, "#fff"); ret(tela, 110, 360, 380, 150, "#8a5a33", 10, 4); ret(tela, 92, 345, 416, 26, "#fbf7ee", 8, 4); figura(tela, "xicara", 160, 325, 1.5); figura(tela, "morango", 420, 326, 1.2); elipse(tela, 300, 325, 46, 22, "#f2c230"); risco(tela, [280, 312, 318, 322], "#c98a1b", 4); for (const x of [170, 430]) { ret(tela, x - 8, 715, 16, 70, "#5b3a27", 4); elipse(tela, x, 715, 78, 24, "#fbf7ee", 4); figura(tela, "xicara", x, 696 + Math.sin(t * 2 + x), 1); } } },
+    fundo(t) { ret(tela, 0, 0, L, A, "#f7c8a0", 0, 0); for (let x = 20; x < L; x += 80) ret(tela, x, -5, 34, 500, "#f2b68a", 0, 0); chao(500, "#b57a50"); for (let y = 580; y < A; y += 80) risco(tela, [0, y, L, y], "#8a5a33", 3); peca("cafe", "letreiro", [300, 170, 280, 80], () => { ret(tela, 160, 90, 280, 80, "#2f3e46", 10, 4); texto(tela, "Café Cochilo", 300, 130, 40, "#fff"); }); peca("cafe", "balcao", [300, 510, 416, 200], () => { ret(tela, 110, 360, 380, 150, "#8a5a33", 10, 4); ret(tela, 92, 345, 416, 26, "#fbf7ee", 8, 4); figura(tela, "xicara", 160, 325, 1.5); figura(tela, "morango", 420, 326, 1.2); elipse(tela, 300, 325, 46, 22, "#f2c230"); risco(tela, [280, 312, 318, 322], "#c98a1b", 4); }); for (const x of [170, 430]) peca("cafe", "mesa" + x, [x, 785, 156, 110], () => { ret(tela, x - 8, 715, 16, 70, "#5b3a27", 4); elipse(tela, x, 715, 78, 24, "#fbf7ee", 4); figura(tela, "xicara", x, 696 + Math.sin(t * 2 + x), 1); }); } },
   arcade: { nome: "Fliperama", desc: "Máquinas barulhentas: Chuva de Frutas e Minhoca Faminta.", mapa: [405, 389], topo: 640, musica: [659, 988, 784, 1175, 698, 1047, 880, 1319],
     portas: [porta(90, 930, "praca", "Sair")], objetos: [{ x: 160, y: 640, nome: "Chuva de Frutas", acao: () => jogoFrutas() }, { x: 440, y: 640, nome: "Minhoca Faminta", acao: () => jogoMinhoca() }],
-    fundo(t) { ret(tela, 0, 0, L, A, "#40345f", 0, 0); for (let i = 0; i < 30; i++) elipse(tela, (i * 97) % L, (i * 53) % 330, 2.5, 2.5, "#ffd23f", 0); chao(540, "#6a4c93"); for (let y = 590; y < A; y += 70) for (let x = (y / 70 % 2) * 70; x < L; x += 140) ret(tela, x, y, 70, 70, "#5d4183", 0, 0); ret(tela, 150, 90, 300, 84, "#1d2633", 14, 4); texto(tela, "FLIPERAMA", 300, 132, 48, Math.floor(t * 2) % 2 ? "#ffd23f" : "#7dffb0"); arcadeMaquina(80, 540, "#e76f51", t); arcadeMaquina(190, 560, "#f2c230", t); arcadeMaquina(410, 560, "#4bb3d6", t); arcadeMaquina(520, 540, "#ef7fb0", t); } },
+    fundo(t) { ret(tela, 0, 0, L, A, "#40345f", 0, 0); for (let i = 0; i < 30; i++) elipse(tela, (i * 97) % L, (i * 53) % 330, 2.5, 2.5, "#ffd23f", 0); chao(540, "#6a4c93"); for (let y = 590; y < A; y += 70) for (let x = (y / 70 % 2) * 70; x < L; x += 140) ret(tela, x, y, 70, 70, "#5d4183", 0, 0); peca("arcade", "letreiro", [300, 174, 300, 84], () => { ret(tela, 150, 90, 300, 84, "#1d2633", 14, 4); texto(tela, "FLIPERAMA", 300, 132, 48, Math.floor(t * 2) % 2 ? "#ffd23f" : "#7dffb0"); }); peca("arcade", "maquina80", [80, 540, 90, 185], () => arcadeMaquina(80, 540, "#e76f51", t)); peca("arcade", "maquina190", [190, 560, 90, 185], () => arcadeMaquina(190, 560, "#f2c230", t)); peca("arcade", "maquina410", [410, 560, 90, 185], () => arcadeMaquina(410, 560, "#4bb3d6", t)); peca("arcade", "maquina520", [520, 540, 90, 185], () => arcadeMaquina(520, 540, "#ef7fb0", t)); } },
   praia: { nome: "Praia", desc: "Areia quente, guarda-sol e conchas para colecionar.", mapa: [420, 764], topo: 530, musica: [392, 494, 587, 494, 440, 523, 659, 523],
     portas: [porta(90, 900, "praca", "Centro")], objetos: [],
-    fundo(t) { ceu("#ffbd85", "#ffedcc"); elipse(tela, 460, 150, 60, 60, "#fff1a8", 4); nuvens(t); agua(320, 200, t); chao(500, "#f6daa0"); palmeira(70, 600, 1.2); palmeira(560, 540, .9); risco(tela, [330, 560, 345, 680], TINTA, 8); poli(tela, [230, 590, 320, 500, 440, 560], "#e8457a", 4); risco(tela, [320, 500, 335, 575]); ret(tela, 390, 650, 140, 56, "#6fc3cf", 8); risco(tela, [390, 678, 530, 678], "#fff", 8); } },
+    fundo(t) { ceu("#ffbd85", "#ffedcc"); peca("praia", "sol", [460, 210, 120, 120], () => { elipse(tela, 460, 150, 60, 60, "#fff1a8", 4); }); nuvens(t); agua(320, 200, t); chao(500, "#f6daa0"); peca("praia", "palmeira1", [70, 600, 150, 270], () => palmeira(70, 600, 1.2)); peca("praia", "palmeira2", [560, 540, 120, 210], () => palmeira(560, 540, .9)); peca("praia", "guardasol", [335, 680, 200, 180], () => { risco(tela, [330, 560, 345, 680], TINTA, 8); poli(tela, [230, 590, 320, 500, 440, 560], "#e8457a", 4); risco(tela, [320, 500, 335, 575]); }); peca("praia", "toalha", [460, 706, 140, 56], () => { ret(tela, 390, 650, 140, 56, "#6fc3cf", 8); risco(tela, [390, 678, 530, 678], "#fff", 8); }); } },
   pier: { nome: "Porto", desc: "Barcos, cheiro de mar e o melhor ponto de pesca.", mapa: [270, 925], topo: 540, musica: [330, 392, 440, 392, 294, 349, 440, 349],
     portas: [porta(75, 640, "praca", "Centro"), porta(300, 930, "farol", "Farol")], objetos: [{ x: 440, y: 640, nome: "Pescar", acao: () => jogoPesca() }],
-    fundo(t) { ceu("#7a8ed6", "#ffd0b0"); nuvens(t); agua(330, 680, t); const b = Math.sin(t * 1.5) * 6; risco(tela, [150, 260 + b, 150, 420 + b], TINTA, 6); poli(tela, [156, 265 + b, 156, 390 + b, 250, 385 + b], "#fbf7ee", 4); poli(tela, [60, 415 + b, 260, 415 + b, 228, 468 + b, 95, 468 + b], "#c0453b", 4); for (const x of [40, 190, 390, 540]) ret(tela, x, 830, 24, 110, "#6b4a30", 6); ret(tela, -10, 540, 620, 300, "#bd8a58", 0, 4); for (let y = 590; y < 840; y += 50) risco(tela, [0, y, L, y], "#8a5a33", 3); ret(tela, 230, 835, 140, 170, "#bd8a58", 0, 4); risco(tela, [510, 560, 500, 450], TINTA, 7); risco(tela, [500, 450, 560, 505 + Math.sin(t * 3) * 6], TINTA, 1.5); elipse(tela, 560, 505 + Math.sin(t * 3) * 6, 9, 9, "#e63946"); } },
+    fundo(t) { ceu("#7a8ed6", "#ffd0b0"); nuvens(t); agua(330, 680, t); peca("pier", "barco", [160, 470, 200, 210], () => { const b = Math.sin(t * 1.5) * 6; risco(tela, [150, 260 + b, 150, 420 + b], TINTA, 6); poli(tela, [156, 265 + b, 156, 390 + b, 250, 385 + b], "#fbf7ee", 4); poli(tela, [60, 415 + b, 260, 415 + b, 228, 468 + b, 95, 468 + b], "#c0453b", 4); }); for (const x of [40, 190, 390, 540]) ret(tela, x, 830, 24, 110, "#6b4a30", 6); ret(tela, -10, 540, 620, 300, "#bd8a58", 0, 4); for (let y = 590; y < 840; y += 50) risco(tela, [0, y, L, y], "#8a5a33", 3); ret(tela, 230, 835, 140, 170, "#bd8a58", 0, 4); peca("pier", "vara", [530, 565, 80, 120], () => { risco(tela, [510, 560, 500, 450], TINTA, 7); risco(tela, [500, 450, 560, 505 + Math.sin(t * 3) * 6], TINTA, 1.5); elipse(tela, 560, 505 + Math.sin(t * 3) * 6, 9, 9, "#e63946"); }); } },
   farol: { nome: "Farol", desc: "Lá do alto dá para ver a ilha toda. Acenda a luz!", mapa: [270, 1152], topo: 640, musica: [262, 330, 392, 523, 294, 370, 440, 587],
     portas: [porta(90, 930, "pier", "Porto")], objetos: [{ x: 300, y: 640, nome: "Luz do farol", acao: () => { farolAceso = !farolAceso; bip([523, 784]); } }],
-    fundo(t) { ceu(farolAceso ? "#101a3a" : "#5f79c4", farolAceso ? "#31406e" : "#f0b9b0"); if (farolAceso) for (let i = 0; i < 40; i++) elipse(tela, (i * 131) % L, (i * 71) % 380, 2, 2, "#fff", 0); else nuvens(t); agua(380, 300, t); chao(580, "#a9b3a0"); if (farolAceso) { const a = Math.sin(t * .8) * 260; poli(tela, [300, 160, a - 60, 420, a + 140, 500], "#fff3a055", 0); poli(tela, [300, 160, 600 - a - 100, 30, 600 - a + 100, 140], "#fff3a055", 0); } poli(tela, [235, 590, 262, 190, 338, 190, 365, 590], "#fbf7ee", 4); for (const [y, a, b] of [[270, 36, 40], [390, 45, 49], [510, 54, 58]]) poli(tela, [300 - a, y, 300 + a, y, 300 + b, y + 55, 300 - b, y + 55], "#d6452f"); ret(tela, 250, 178, 100, 18, "#3b3f48", 4); ret(tela, 268, 134, 64, 46, farolAceso ? "#fff3a0" : "#bfe9ff", 6, 4); poli(tela, [256, 138, 300, 96, 344, 138], "#d6452f", 4); ret(tela, 278, 540, 44, 50, "#8a5a33", 20); tufos("#5e6b52", 90, 660, 500, 690, 180, 860, 430, 880); } },
+    fundo(t) { ceu(farolAceso ? "#101a3a" : "#5f79c4", farolAceso ? "#31406e" : "#f0b9b0"); if (farolAceso) for (let i = 0; i < 40; i++) elipse(tela, (i * 131) % L, (i * 71) % 380, 2, 2, "#fff", 0); else nuvens(t); agua(380, 300, t); chao(580, "#a9b3a0"); peca("farol", "farol", [300, 592, 130, 500], () => { if (farolAceso) { const a = Math.sin(t * .8) * 260; poli(tela, [300, 160, a - 60, 420, a + 140, 500], "#fff3a055", 0); poli(tela, [300, 160, 600 - a - 100, 30, 600 - a + 100, 140], "#fff3a055", 0); } poli(tela, [235, 590, 262, 190, 338, 190, 365, 590], "#fbf7ee", 4); for (const [y, a, b] of [[270, 36, 40], [390, 45, 49], [510, 54, 58]]) poli(tela, [300 - a, y, 300 + a, y, 300 + b, y + 55, 300 - b, y + 55], "#d6452f"); ret(tela, 250, 178, 100, 18, "#3b3f48", 4); ret(tela, 268, 134, 64, 46, farolAceso ? "#fff3a0" : "#bfe9ff", 6, 4); poli(tela, [256, 138, 300, 96, 344, 138], "#d6452f", 4); ret(tela, 278, 540, 44, 50, "#8a5a33", 20); }); tufos("#5e6b52", 90, 660, 500, 690, 180, 860, 430, 880); } },
   morro: { nome: "Morro Gelado", desc: "Neve o ano inteiro. Acerte os bonecos com bolas de neve.", mapa: [270, 174], topo: 560, musica: [784, 988, 1175, 988, 740, 880, 1109, 880],
     portas: [porta(90, 930, "praca", "Centro")], objetos: [],
-    fundo(t) { ceu("#9ab8e0", "#eaf4ff"); poli(tela, [-40, 500, 140, 180, 330, 500], "#b7c9e2", 4); poli(tela, [220, 500, 430, 120, 660, 500], "#a9bdda", 4); poli(tela, [88, 272, 140, 180, 196, 274, 160, 250, 135, 284, 115, 255], "#fff"); poli(tela, [368, 232, 430, 120, 497, 233, 460, 210, 430, 250, 402, 212], "#fff"); chao(480, "#f7fbff"); pinheiro(60, 560); pinheiro(540, 540, 1.1); pinheiro(470, 500, .7); for (const b of bonecos) boneco(b); } },
+    fundo(t) { ceu("#9ab8e0", "#eaf4ff"); poli(tela, [-40, 500, 140, 180, 330, 500], "#b7c9e2", 4); poli(tela, [220, 500, 430, 120, 660, 500], "#a9bdda", 4); poli(tela, [88, 272, 140, 180, 196, 274, 160, 250, 135, 284, 115, 255], "#fff"); poli(tela, [368, 232, 430, 120, 497, 233, 460, 210, 430, 250, 402, 212], "#fff"); chao(480, "#f7fbff"); peca("morro", "pinheiro1", [60, 560, 120, 180], () => pinheiro(60, 560)); peca("morro", "pinheiro2", [540, 540, 130, 200], () => pinheiro(540, 540, 1.1)); peca("morro", "pinheiro3", [470, 500, 90, 130], () => pinheiro(470, 500, .7)); bonecos.forEach((b, i) => { boneco(b); pecasVistas?.set("boneco" + i, [b.x, b.y, 72, 100]); }); } },
 };
 let bonecos = [{ x: 150, y: 640, caiu: 0 }, { x: 450, y: 620, caiu: 0 }];
 function boneco(b) { if (b.caiu > agora) { elipse(tela, b.x, b.y - 8, 40, 14, "#fff"); return; } tela.save(); tela.translate(b.x, b.y); tela.rotate(Math.sin(agora * 1.8 + b.x) * .035); tela.translate(-b.x, -b.y); elipse(tela, b.x, b.y - 28, 34, 30, "#fff"); elipse(tela, b.x, b.y - 74, 24, 22, "#fff"); elipse(tela, b.x - 8, b.y - 80, 3, 3, TINTA, 0); elipse(tela, b.x + 8, b.y - 80, 3, 3, TINTA, 0); poli(tela, [b.x, b.y - 75, b.x + 24, b.y - 70, b.x, b.y - 66], "#f7862b", 2); ret(tela, b.x - 24, b.y - 58, 48, 9, "#c0453b", 4); tela.restore(); }
@@ -337,17 +364,17 @@ function caranguejo(x, y, t) { const p = Math.sin(t * 16) * 4; for (const l of [
 const VIVO = {
   praca(t) {
     revoada(t, 150, 3);
-    ret(tela, 540, 262, 20, 46, "#a63d52", 3); fumaca(550, 256, t);
+    peca("praca", "casaCafe", null, () => { ret(tela, 540, 262, 20, 46, "#a63d52", 3); fumaca(550, 256, t); }); 
     tela.beginPath(); tela.moveTo(168, 300); tela.quadraticCurveTo(300, 380 + Math.sin(t * 1.5) * 6, 432, 300); pinta(tela, null, 2.5);
     for (let i = 1; i < 8; i++) { const k = i / 8, x = 168 + 264 * k, y = 300 + 2 * k * (1 - k) * (80 + Math.sin(t * 1.5) * 6), b = Math.sin(t * 4 + i) * 4; poli(tela, [x - 9, y, x + 9, y, x + b, y + 22], CONFETE[i % 5], 2); }
-    for (let i = 0; i < 10; i++) { const k = (t * .9 + i / 10) % 1, l = i % 2 ? 1 : -1; elipse(tela, 300 + l * k * 46, 636 - Math.sin(k * Math.PI) * 34 + k * 50, 3.5, 4.5, "#bfe9ff", 1.5); }
-    for (const i of [0, 1]) { tela.globalAlpha = 1 - (t * .6 + i / 2) % 1; elipse(tela, 300, 692, 58 * ((t * .6 + i / 2) % 1), 22 * ((t * .6 + i / 2) % 1), null, 2); } tela.globalAlpha = 1;
+    peca("praca", "fonte", null, () => { for (let i = 0; i < 10; i++) { const k = (t * .9 + i / 10) % 1, l = i % 2 ? 1 : -1; elipse(tela, 300 + l * k * 46, 636 - Math.sin(k * Math.PI) * 34 + k * 50, 3.5, 4.5, "#bfe9ff", 1.5); }
+    for (const i of [0, 1]) { tela.globalAlpha = 1 - (t * .6 + i / 2) % 1; elipse(tela, 300, 692, 58 * ((t * .6 + i / 2) % 1), 22 * ((t * .6 + i / 2) % 1), null, 2); } tela.globalAlpha = 1; }); 
   },
   loja(t) { for (let i = 0; i < 6; i++) brilho(60 + i * 96, 200 + (i * 67) % 190, t * 2 + i * 1.7); },
-  cafe(t) { lampada(70, t); lampada(530, t); fumaca(160, 300, t, 9, 60); fumaca(300, 302, t + 1, 9, 50); fumaca(170, 676, t, 7, 44); },
+  cafe(t) { lampada(70, t); lampada(530, t); peca("cafe", "balcao", null, () => { fumaca(160, 300, t, 9, 60); fumaca(300, 302, t + 1, 9, 50); }); peca("cafe", "mesa170", null, () => fumaca(170, 676, t, 7, 44)); },
   arcade(t) {
     for (let i = 0; i < 4; i++) { const x = 300 + Math.sin(t * .9 + i * 1.6) * 260; poli(tela, [i * 200, -10, x - 70, 960, x + 70, 960], ["#ff5d8f1c", "#7dffb01c", "#ffd23f1c", "#4bb3d61c"][i], 0); elipse(tela, x, 900 - i * 80, 70, 24, ["#ff5d8f44", "#7dffb044", "#ffd23f44", "#4bb3d644"][i], 0); }
-    for (let i = 0; i < 26; i++) { const x = i < 13 ? 162 + i * 23 : 162 + (25 - i) * 23, y = i < 13 ? 90 : 174; elipse(tela, x, y, 6, 6, (i + Math.floor(t * 8)) % 3 ? "#7a5b1e" : "#ffe04d", 2); }
+    peca("arcade", "letreiro", null, () => { for (let i = 0; i < 26; i++) { const x = i < 13 ? 162 + i * 23 : 162 + (25 - i) * 23, y = i < 13 ? 90 : 174; elipse(tela, x, y, 6, 6, (i + Math.floor(t * 8)) % 3 ? "#7a5b1e" : "#ffe04d", 2); } }); 
   },
   praia(t) {
     revoada(t, 230, 2);
@@ -370,6 +397,31 @@ const FRENTE = {
   praca(t) { for (let i = 0; i < 7; i++) { const y = (t * (34 + i * 5) + i * 160) % 1040 - 20; tela.save(); tela.translate((i * 97 + Math.sin(t + i * 2) * 50 + 600) % L, y); tela.rotate(Math.sin(t * 2 + i) * 1.2); elipse(tela, 0, 0, 9, 4, i % 2 ? "#e9a13b" : "#5aa04a", 2); tela.restore(); } borboleta(130 + Math.sin(t * .7) * 90, 640 + Math.sin(t * 1.9) * 50, t, "#ff8fbc"); borboleta(460 + Math.cos(t * .6) * 80, 860 + Math.sin(t * 1.5) * 40, t + 1, "#ffd23f"); },
   morro(t) { for (let i = 0; i < 60; i++) { const q = 2 + i % 4; elipse(tela, (i * 83 + Math.sin(t * .8 + i) * 34 + t * 14) % L, (i * 47 + t * (36 + q * 22)) % A, q, q, "#fff", 1); } },
 };
+const DECO = {
+  palmeira: ["Palmeira", 120, 230, () => palmeira(0, 0)], pinheiro: ["Pinheiro", 120, 180, () => pinheiro(0, 0)],
+  casinha: ["Casinha", 160, 200, () => casa(-70, 0, 140, 130, "#f2c230", "#2a6f97", "")],
+  arbusto: ["Arbusto", 100, 55, () => { elipse(tela, -28, -20, 24, 20, "#5aa04a"); elipse(tela, 28, -20, 24, 20, "#5aa04a"); elipse(tela, 0, -28, 32, 27, "#6bb659"); }],
+  flores: ["Flores", 90, 45, t => { for (const i of [-1, 0, 1]) { risco(tela, [i * 26, 0, i * 26 + Math.sin(t * 2 + i) * 3, -26], "#3f7d3a", 4); figura(tela, "flor", i * 26 + Math.sin(t * 2 + i) * 3, -30, .9); } }],
+  pedra: ["Pedra", 80, 45, () => poli(tela, [-38, 0, -30, -28, -4, -42, 26, -32, 38, 0], "#aab4bb", 4)],
+  banco: ["Banco", 120, 65, () => { for (const x of [-46, 38]) ret(tela, x, -28, 8, 28, "#5b3a27"); ret(tela, -58, -62, 116, 18, "#c98a4b", 4); ret(tela, -58, -36, 116, 14, "#c98a4b", 4); }],
+  poste: ["Poste de luz", 50, 175, t => { ret(tela, -5, -135, 10, 135, "#3b3f48", 3); elipse(tela, 0, -150, 40 + Math.sin(t * 3) * 3, 40, "#fff3a044", 0); elipse(tela, 0, -150, 19, 19, "#fff3a0", 4); }],
+  fogueira: ["Fogueira", 80, 80, t => { const v = Math.sin(t * 9) * 6; poli(tela, [-24, -8, -14, -44 - v, -4, -30, 4, -72 + v, 14, -32, 24, -8], "#f7862b"); poli(tela, [-12, -8, 0, -38 - v, 12, -8], "#ffd23f", 2); risco(tela, [-34, 0, 34, -14], "#6b4226", 11); risco(tela, [-34, -14, 34, 0], "#6b4226", 11); }],
+  balao: ["Balões", 90, 160, t => ["#e63946", "#ffd23f", "#4bb3d6"].forEach((c, i) => { const x = (i - 1) * 28 + Math.sin(t * 1.5 + i) * 7, y = -122 - (i % 2) * 22; risco(tela, [0, 0, x, y + 24], TINTA, 2); elipse(tela, x, y, 19, 25, c); })],
+  piscina: ["Piscina", 190, 80, t => { elipse(tela, 0, -36, 94, 38, "#e8f6fb", 4); elipse(tela, 0, -38, 76, 27, "#4bb3d6"); risco(tela, [-34 + Math.sin(t) * 8, -38, -14 + Math.sin(t) * 8, -42, 6 + Math.sin(t) * 8, -38], "#fff"); }],
+  boneco: ["Boneco de neve", 72, 100, () => boneco({ x: 0, y: 0, caiu: 0 })],
+};
+const decoDe = id => mundo.deco[id] || [];
+function desenharDeco(d, t) { tela.save(); tela.translate(d.x, d.y); tela.scale(d.e, d.e); DECO[d.t][3](t); tela.restore(); }
+
+const FECHADOS = ["loja", "cafe", "arcade"], CLIMAS = { "": "Normal", neve: "Nevando", chuva: "Chovendo", noite: "Noite", festa: "Festa" };
+function clima(t) {
+  const c = mundo.clima;
+  if (c === "festa") { for (let i = 0; i < 40; i++) { tela.save(); tela.translate((i * 83 + Math.sin(t + i) * 30 + 600) % L, (i * 61 + t * (60 + i % 5 * 14)) % A); tela.rotate(t * 2 + i); tela.scale(1, Math.cos(t * 4 + i)); ret(tela, -6, -4, 12, 8, CONFETE[i % 5], 1, 1); tela.restore(); } return; }
+  if (FECHADOS.includes(eu.sala)) return;
+  if (c === "neve" && eu.sala !== "morro") FRENTE.morro(t);
+  if (c === "chuva") { ret(tela, -10, -10, L + 20, A + 20, "#3a56782e", 0, 0); for (let i = 0; i < 60; i++) { const x = (i * 83 - t * 120 % L + L * 2) % L, y = (i * 47 + t * (620 + i % 4 * 80)) % A; risco(tela, [x, y, x - 6, y + 24], "#d8f0ffcc", 3); } }
+  if (c === "noite") { ret(tela, -10, -10, L + 20, A + 20, "#0c144073", 0, 0); for (let i = 0; i < 14; i++) { const k = Math.max(0, Math.sin(t * 1.5 + i * 2)); if (k > .1) elipse(tela, (i * 97 + Math.sin(t * .4 + i) * 40 + L) % L, 460 + (i * 71) % 440 + Math.cos(t * .5 + i) * 20, 5 * k, 5 * k, "#e8ff8a", 0); } }
+}
 const cenario = (id, t) => { SALAS[id].fundo(t); VIVO[id]?.(t); };
 
 /* ---------- personagens ---------- */
@@ -480,6 +532,7 @@ async function conectar() {
     rede = room;
     room.onConnection(on => { situacao = on ? "online" : "conectando"; }, falhou);
     room.onPeers(m => atualizarAmigos(m.peers), falhou);
+    room.on?.("dev", m => { if (!m.sameTab) receberDev(m); }, () => {});
   } catch (e) { falhou(); }
 }
 function moverBolasAmigas(dt) {
@@ -546,6 +599,7 @@ function checarMissoes() {
 let destino = null, bola = null, splats = [], mirando = false;
 function irPara(sala) {
   const vindo = eu.sala;
+  if (editor) fecharEditor();
   eu.sala = sala; salvar(); destino = null; bola = null; splats = []; mira(false);
   const s = SALAS[sala], volta = s.portas.find(p => p.para === vindo);
   jogador.x = jogador.tx = volta ? limita(volta.x, 140, 460) : 300;
@@ -572,7 +626,7 @@ function cortina(dt) {
 function andarAte(x, y) { jogador.tx = limita(x, 35, L - 35); jogador.ty = limita(y, SALAS[eu.sala].topo, 940); jogador.emote = ""; }
 const alvos = () => [...SALAS[eu.sala].portas, ...SALAS[eu.sala].objetos];
 const aberta = id => $(id).classList.contains("aberta");
-const bloqueado = () => !!troca || aberta("inicio") || aberta("janela") || aberta("mapa");
+const bloqueado = () => !!troca || !!editor || aberta("inicio") || aberta("janela") || aberta("mapa");
 
 /* câmera: o cenário cobre a tela e acompanha a capivara */
 let cam = { x: 0, y: 0, k: 1 };
@@ -582,6 +636,10 @@ function ajustar() {
   cam.k = Math.max(w / L, h / A);
   cam.x = limita(jogador.x - w / cam.k / 2, 0, L - w / cam.k);
   cam.y = limita(jogador.y - h / cam.k * .65, 0, A - h / cam.k);
+  if (editor) { /* editando: o cenário inteiro cabe na tela */
+    cam.k = Math.min(w / L, h / A); cam.x = (L - w / cam.k) / 2; cam.y = (A - h / cam.k) / 2;
+    tela.setTransform(1, 0, 0, 1, 0, 0); tela.fillStyle = "#2b3a42"; tela.fillRect(0, 0, cv.width, cv.height);
+  }
   tela.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, -cam.x * cam.k * dpr, -cam.y * cam.k * dpr);
 }
 /* placas ficam sempre dentro da parte visível */
@@ -592,6 +650,7 @@ function caixaAlvo(d) {
 }
 
 cv.addEventListener("pointerdown", e => {
+  if (editor) return tocarEditor(e);
   if (bloqueado()) return;
   $("gestos").classList.remove("aberta");
   const r = cv.getBoundingClientRect();
@@ -603,7 +662,7 @@ cv.addEventListener("pointerdown", e => {
 const teclas = new Set();
 addEventListener("keydown", e => {
   if (e.key === "Escape") { fecharJanela(); $("mapa").classList.remove("aberta"); $("gestos").classList.remove("aberta"); mira(false); return; }
-  if (e.target.tagName === "INPUT") return;
+  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   if (e.key.startsWith("Arrow")) { teclas.add(e.key); e.preventDefault(); }
 });
 addEventListener("keyup", e => teclas.delete(e.key));
@@ -690,6 +749,7 @@ $("bJornal").onclick = () => {
   const c = abrirJanela("Jornal da Capivara");
   c.append(el("p", new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })));
   const noticia = (t, txt) => { const d = el("div", null, { className: "noticia" }); d.append(el("h3", t), el("p", txt)); c.append(d); };
+  if (mundo.jornal.t || mundo.jornal.txt) noticia(mundo.jornal.t || "Aviso", mundo.jornal.txt);
   noticia("Vitrine de hoje", vitrine().map(i => i.nome).join(", ") + ".");
   noticia("Neve no Morro Gelado", "Os bonecos voltaram. Quem acerta mais bolas de neve?");
   noticia("Ilha cheia", "Agora dá para jogar com amigos! Toque nas duas cabecinhas no alto da tela.");
@@ -701,7 +761,9 @@ const itensDe = (tipo, lista) => Object.entries(lista).map(([id, v]) => ({ tipo,
 const TODOS = [...itensDe("chapeu", CHAPEUS), ...itensDe("roupa", ROUPAS), ...itensDe("cor", CORES).filter(i => i.preco)];
 const hoje = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 let cacheVitrine = { dia: 0, itens: [] };
+const precoDe = it => Math.round(it.preco * mundo.preco / 100);
 function vitrine() {
+  if (mundo.vitrine.length) return TODOS.filter(i => mundo.vitrine.includes(i.id));
   const dia = hoje();
   if (cacheVitrine.dia !== dia) {
     let s = dia;
@@ -720,7 +782,7 @@ function abrirLoja(aba = "hoje") {
   const abas = el("div", null, { className: "abas" });
   abas.append(el("button", "Hoje", { className: aba === "hoje" ? "forte" : "", onclick: () => abrirLoja("hoje") }), el("button", "Meu armário", { className: aba === "armario" ? "forte" : "", onclick: () => abrirLoja("armario") }));
   const d = new Date(), horas = Math.ceil((new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d) / 36e5);
-  c.append(saldo, abas, el("p", aba === "hoje" ? `Muda em ${horas} h.` : "Toque para vestir."));
+  c.append(saldo, abas, el("p", aba === "hoje" ? (mundo.vitrine.length ? "Vitrine especial!" : `Muda em ${horas} h.`) : "Toque para vestir."));
   const itens = aba === "hoje" ? vitrine() : [{ tipo: "chapeu", id: "", nome: "Sem chapéu" }, { tipo: "roupa", id: "", nome: "Sem roupa" }, { tipo: "cor", id: "caramelo", nome: "Pelo caramelo" }, ...TODOS.filter(i => eu.donos.includes(i.id))];
   const g = el("div", null, { className: "grade" }), vitrines = [];
   for (const it of itens) {
@@ -729,8 +791,8 @@ function abrirLoja(aba = "hoje") {
     const look = { cor: eu.cor, chapeu: eu.chapeu, roupa: eu.roupa, [it.tipo]: it.id }, atraso = vitrines.length * .6;
     m.scale(1.15, 1.15);
     vitrines.push(t => { m.clearRect(0, 0, 150, 150); capivara(m, 68, 140, { ...look, t: t + atraso, emote: usando ? "aceno" : "" }); });
-    caixa.append(mini, el("span", it.nome), el("button", usando ? "Usando" : dono ? "Vestir" : `${it.preco}`, { disabled: usando || (!dono && eu.moedas < it.preco), className: dono ? "" : "forte", onclick: () => {
-      if (!dono) { eu.moedas -= it.preco; eu.donos.push(it.id); bip([659, 988]); }
+    caixa.append(mini, el("span", it.nome), el("button", usando ? "Usando" : dono ? "Vestir" : `${precoDe(it)}`, { disabled: usando || (!dono && eu.moedas < precoDe(it)), className: dono ? "" : "forte", onclick: () => {
+      if (!dono) { eu.moedas -= precoDe(it); eu.donos.push(it.id); bip([659, 988]); }
       eu[it.tipo] = it.id; salvar(); checarMissoes(); abrirLoja(aba);
     } }));
     g.append(caixa);
@@ -887,7 +949,7 @@ function jogoMemoria() {
 /* ---------- mapa ---------- */
 let escolhido = "praca";
 const miniCache = {};
-function enquadrar(id, t) { tela.save(); tela.scale(.6, .6); tela.translate(0, -(id === "farol" || id === "arcade" ? 60 : 200)); cenario(id, t); tela.restore(); }
+function enquadrar(id, t) { tela.save(); tela.scale(.6, .6); tela.translate(0, -(id === "farol" || id === "arcade" ? 60 : 200)); cenario(id, t); for (const d of decoDe(id)) desenharDeco(d, t); tela.restore(); }
 function animarMapa() { const antes = tela; tela = $("foto").getContext("2d"); enquadrar(escolhido, agora); tela = antes; desenharMapa(); const q = [...amigos.values()].filter(a => a.sala === escolhido).map(a => a.nome).join(", "), t = q && `Aqui: ${q}`; if ($("quem").textContent !== t) $("quem").textContent = t; }
 function mini(id) {
   if (!miniCache[id]) {
@@ -912,7 +974,7 @@ function desenharMapa() {
   c.save(); { const e = 1 + (Math.sin(agora * 1.4) + 1) * .012; c.translate(270, 565); c.scale(e, e); c.translate(-270, -565); mancha(c, 270, 565, 258, 508, 1); pinta(c, "#d3eef5", 0); } c.restore();
   mancha(c, 270, 565, 250, 500, 1); pinta(c, "#f6daa0", 5);
   mancha(c, 270, 555, 232, 470, 1); pinta(c, "#9fd47a", 3);
-  for (const s of Object.values(SALAS)) if (s !== SALAS.praca) risco(c, [270, 576, ...s.mapa], "#e3c78f", 12);
+  for (const s of Object.values(SALAS)) if (s !== SALAS.praca) risco(c, [...SALAS.praca.mapa, ...s.mapa], "#e3c78f", 12);
   for (const [i, [id, s]] of Object.entries(SALAS).entries()) {
     const [x, y] = s.mapa;
     c.save(); mancha(c, x, y, 82, 74, i); c.clip(); c.drawImage(mini(id), x - 92, y - 92, 184, 184); c.restore();
@@ -937,13 +999,262 @@ function escolher(id) {
 }
 for (const [id, s] of Object.entries(SALAS)) {
   const b = el("button", null, { type: "button", onclick: () => escolher(id) });
+  b.dataset.id = id; arrastarNoMapa(b, id);
   b.setAttribute("aria-label", s.nome);
   b.style.left = s.mapa[0] / 5.4 + "%"; b.style.top = s.mapa[1] / 12.8 + "%";
   $("ilha").append(b);
 }
 $("bMapa").onclick = () => { if (aberta("inicio")) return; fecharJanela(); teclas.clear(); mira(false); $("gestos").classList.remove("aberta"); $("mapa").classList.add("aberta"); escolher(eu.sala); };
-$("bVoltar").onclick = () => $("mapa").classList.remove("aberta");
-$("bIr").onclick = () => { $("mapa").classList.remove("aberta"); viajar(escolhido); };
+$("bVoltar").onclick = () => { moverMapa(false); fecharMapa(); };
+const fecharMapa = () => $("mapa").classList.remove("aberta");
+$("bIr").onclick = () => { moverMapa(false); $("mapa").classList.remove("aberta"); viajar(escolhido); };
+
+/* ---------- modo dev (só para o dono) ----------
+   Quem decide é a conta: user.isOwner() mostra o painel, e o banco e a room
+   recusam gravações e comandos de quem não pode, mesmo que alguém force o botão. */
+let dono = false, banco = null, mundoLido = false, gravando = false, sujo = false, velocidade = 1, historia = [];
+const ORIGINAL = Object.fromEntries(Object.entries(SALAS).map(([id, s]) => [id, { nome: s.nome, desc: s.desc, mapa: [...s.mapa], morador: NPCS[id][0].nome, frases: NPCS[id][0].frases, alvos: Object.fromEntries([...s.portas.map(p => [p.para, p]), ...s.objetos.map((o, i) => ["obj" + i, o])].map(([k, a]) => [k, { a, x: a.x, y: a.y }])) }]));
+const BONECOS0 = bonecos.map(b => ({ x: b.x, y: b.y }));
+const copia = v => JSON.parse(JSON.stringify(v));
+
+function lerMundo(d) {
+  const m = mundoVazio(), o = v => v && typeof v === "object" ? v : {}, ponto = (v, a, b, c, e) => ({ x: num(o(v).x, a, b, 0), y: num(o(v).y, c, e, 0) });
+  d = o(d);
+  for (const id of Object.keys(SALAS)) {
+    if (o(d.mapa)[id]) m.mapa[id] = ponto(d.mapa[id], 60, 480, 80, 1200);
+    const l = o(o(d.lugares)[id]);
+    m.lugares[id] = { nome: frase(l.nome, 16), desc: frase(l.desc, 120), morador: frase(l.morador, 14), fala: frase(l.fala, 60) };
+    m.alvos[id] = {}; for (const k of Object.keys(ORIGINAL[id].alvos)) if (o(o(d.alvos)[id])[k]) m.alvos[id][k] = ponto(d.alvos[id][k], 0, L, 0, A);
+    m.pecas[id] = {}; for (const [k, v] of Object.entries(o(o(d.pecas)[id]))) if (/^\w{1,20}$/.test(k)) m.pecas[id][k] = ponto(v, -L, L, -A, A);
+    const lista = o(d.deco)[id];
+    m.deco[id] = (Array.isArray(lista) ? lista : []).filter(v => tem(DECO, o(v).t)).slice(0, 60).map(v => ({ t: v.t, ...ponto(v, 0, L, 0, A), e: num(v.e, .4, 3, 1) }));
+  }
+  if (tem(CLIMAS, d.clima)) m.clima = d.clima;
+  m.vitrine = (Array.isArray(d.vitrine) ? d.vitrine : []).filter(id => TODOS.some(i => i.id === id));
+  m.preco = num(d.preco, 0, 1000, 100);
+  m.jornal = { t: frase(o(d.jornal).t, 40), txt: frase(o(d.jornal).txt, 300) };
+  return m;
+}
+function aplicarMundo(m) {
+  mundo = m;
+  for (const [id, s] of Object.entries(SALAS)) {
+    const b = ORIGINAL[id], l = m.lugares[id] || {}, p = m.mapa[id], n = NPCS[id][0];
+    s.nome = l.nome || b.nome; s.desc = l.desc || b.desc; s.mapa = p ? [p.x, p.y] : [...b.mapa];
+    n.nome = l.morador || b.morador; n.frases = l.fala ? [l.fala, ...b.frases] : b.frases;
+    for (const [k, v] of Object.entries(b.alvos)) { const q = m.alvos[id]?.[k] || v; v.a.x = q.x; v.a.y = q.y; }
+    const bt = $("ilha").querySelector(`[data-id=${id}]`);
+    bt.style.left = s.mapa[0] / 5.4 + "%"; bt.style.top = s.mapa[1] / 12.8 + "%"; bt.setAttribute("aria-label", s.nome);
+    delete miniCache[id];
+  }
+  bonecos.forEach((b, i) => { const q = m.pecas.morro?.["boneco" + i] || { x: 0, y: 0 }; b.x = BONECOS0[i].x + q.x; b.y = BONECOS0[i].y + q.y; });
+  if (aberta("mapa")) { $("lugarNome").textContent = SALAS[escolhido].nome; $("desc").textContent = SALAS[escolhido].desc; }
+}
+/* muda uma cópia, aplica na hora e grava; guarda o anterior para desfazer */
+function mudarMundo(fn, semHistoria) {
+  if (!dono) return;
+  if (!semHistoria) { historia.push(copia(mundo)); if (historia.length > 40) historia.shift(); }
+  const m = copia(mundo); fn(m); aplicarMundo(lerMundo(m)); gravar();
+}
+function desfazer() { const m = historia.pop(); if (m) { aplicarMundo(lerMundo(m)); gravar(); } }
+async function gravar() {
+  sujo = true;
+  if (gravando) return;
+  gravando = true;
+  while (sujo) {
+    sujo = false;
+    if (!banco || !mundoLido) { placa("Sem conexão: não salvou"); break; }
+    try { await banco.doc("mundo/config").set(copia(mundo)); } catch (e) { placa("Não consegui salvar"); break; }
+    await new Promise(ok => setTimeout(ok, 300));
+  }
+  gravando = false;
+}
+async function ligarMundo() {
+  try {
+    banco = await window.claude?.use?.("db") || null;
+    banco?.doc("mundo/config").onSnapshot(q => {
+      if (!q.metadata.fromCache) mundoLido = true;
+      if (gravando || arrasto || arrastoMapa || q.metadata.hasPendingWrites) return;
+      if (q.exists || mundoLido) aplicarMundo(lerMundo(q.data()));
+    }, () => { banco = null; mundoLido = false; });
+  } catch (e) { banco = null; }
+}
+async function ligarDono() {
+  try { const u = await window.claude?.use?.("user"); dono = (await u?.isOwner()) === true; } catch (e) { dono = false; }
+  $("bDev").hidden = $("bMapaMover").hidden = !dono;
+}
+
+/* comandos para quem está online */
+function receberDev(m) {
+  const d = m.data;
+  if (!entrou || !d || typeof d !== "object") return;
+  if (d.para !== "todos" && !rede?.peers().some(p => p.sameTab && p.peer === d.para)) return;
+  executarDev(d);
+}
+function executarDev(d) {
+  if (d.tipo === "sementes") { eu.moedas = limita(eu.moedas + num(Math.round(d.n), -999999, 999999, 0), 0, 9999999); salvar(); presente(); }
+  if (d.tipo === "itens" && Array.isArray(d.ids)) { for (const i of TODOS) if (d.ids.includes(i.id) && !eu.donos.includes(i.id)) eu.donos.push(i.id); salvar(); presente(); }
+  if (d.tipo === "aviso" && frase(d.t, 60)) { placa(frase(d.t, 24)); falar(jogador, frase(d.t, 60)); bip([659, 880, 988]); }
+  if (d.tipo === "confete") { confete(); pular(jogador); bip([523, 659, 784]); }
+  if (d.tipo === "trazer" && tem(SALAS, d.s)) { fecharJanela(); moverMapa(false); fecharMapa(); if (!editor) { troca = null; irPara(d.s); jogador.x = jogador.tx = num(d.x, 40, L - 40, 300); jogador.y = jogador.ty = num(d.y, SALAS[d.s].topo, 940, 780); } }
+}
+const presente = () => { placa("Presente do dev!"); confete(); bip([523, 659, 784, 1047]); };
+async function comandar(para, dados, eTambemEu) {
+  if (eTambemEu) executarDev(dados);
+  if (!amigos.size) return;
+  try { await rede.emit("dev", { ...dados, para }); } catch (e) { placa("Não foi enviado"); }
+}
+
+/* ---------- painel ---------- */
+let abaDev = "eu", alvoDev = "todos";
+$("bDev").onclick = () => painelDev();
+function painelDev(aba = abaDev) {
+  if (!dono) return;
+  abaDev = aba;
+  const c = abrirJanela("Painel do dev"), abas = el("div", null, { className: "abas" });
+  for (const [id, n] of [["eu", "Eu"], ["amigos", "Amigos"], ["mundo", "Mundo"], ["lugares", "Lugares"], ["loja", "Loja"]]) abas.append(el("button", n, { className: id === aba ? "forte" : "", onclick: () => painelDev(id) }));
+  c.append(abas);
+  const secao = t => { const d = el("div", null, { className: "secao corpo" }); d.append(el("h3", t)); c.append(d); return d; };
+  const linha = (d, ...x) => { const l = el("div", null, { className: "linha" }); l.append(...x); d.append(l); };
+  const bt = (t, onclick, forte) => el("button", t, { onclick, className: forte ? "forte" : "" });
+  const campo = (rotulo, value, extra) => { const i = el("input", null, { className: "campo", value, ...extra }); i.setAttribute("aria-label", rotulo); return i; };
+  const lista = (rotulo, pares, value, onchange) => { const q = el("select", null, { className: "campo" }); q.setAttribute("aria-label", rotulo); for (const [v, t] of pares) q.append(el("option", t, { value: v })); q.value = value; if (onchange) q.onchange = () => onchange(q.value); return q; };
+  const itens = [["*", "Todos os itens"], ...TODOS.map(i => [i.id, i.nome])];
+  const ids = v => v === "*" ? TODOS.map(i => i.id) : [v];
+
+  if (aba === "eu") {
+    let d = secao(`Sementes: ${eu.moedas}`);
+    const n = campo("Quantidade de sementes", eu.moedas, { type: "number", min: 0, max: 9999999 });
+    const por = v => { eu.moedas = limita(Math.round(v) || 0, 0, 9999999); salvar(); painelDev(); };
+    linha(d, n, bt("Definir", () => por(+n.value), true));
+    linha(d, bt("+100", () => por(eu.moedas + 100)), bt("+1.000", () => por(eu.moedas + 1000)), bt("+100.000", () => por(eu.moedas + 1e5)));
+    d = secao(`Itens: ${TODOS.filter(i => eu.donos.includes(i.id)).length} de ${TODOS.length}`);
+    const q = lista("Item", itens, "*");
+    linha(d, q, bt("Pegar", () => { for (const id of ids(q.value)) if (!eu.donos.includes(id)) eu.donos.push(id); salvar(); painelDev(); }, true));
+    linha(d, bt("Abrir meu armário", () => abrirLoja("armario")));
+    d = secao("Missões");
+    linha(d, bt("Completar todas", () => { eu.feitas = MISSOES.map(m => m.id); salvar(); placa("Missões completas"); }), bt("Recomeçar", () => { eu.feitas = []; eu.conchas = eu.peixes = eu.frutas = eu.memorias = eu.bolas = 0; salvar(); placa("Missões zeradas"); }));
+    d = secao("Velocidade");
+    linha(d, ...[1, 2, 4].map(v => bt(v + "x", () => { velocidade = v; painelDev(); }, velocidade === v)));
+  }
+  if (aba === "amigos") {
+    if (alvoDev !== "todos" && !amigos.has(alvoDev)) alvoDev = "todos";
+    c.append(el("p", amigos.size ? "Escolha quem recebe." : "Ninguém online agora. Os presentes só chegam a quem está com o jogo aberto."));
+    const quem = lista("Quem recebe", [["todos", "Todos online"], ...[...amigos].map(([id, a]) => [id, a.nome])], alvoDev, v => { alvoDev = v; });
+    c.append(quem);
+    const manda = (dados, eu2) => { if (!amigos.size && !eu2) return placa("Ninguém online"); comandar(alvoDev, dados, eu2 && alvoDev === "todos"); placa("Enviado!"); };
+    let d = secao("Dar sementes");
+    const n = campo("Sementes para dar", 100, { type: "number" });
+    linha(d, n, bt("Dar", () => manda({ tipo: "sementes", n: +n.value || 0 }), true));
+    d = secao("Dar roupa ou item");
+    const q = lista("Item para dar", itens, "*");
+    linha(d, q, bt("Dar", () => manda({ tipo: "itens", ids: ids(q.value) }), true));
+    d = secao("Ações");
+    linha(d, bt("Trazer até mim", () => manda({ tipo: "trazer", s: eu.sala, x: Math.round(jogador.x) + 60, y: Math.round(jogador.y) })), bt("Soltar confete", () => manda({ tipo: "confete" }, true)));
+    const t = campo("Aviso", "", { maxLength: 60, placeholder: "aviso para mostrar na tela" });
+    linha(d, t, bt("Avisar", () => { if (t.value.trim()) manda({ tipo: "aviso", t: t.value }, true); }, true));
+  }
+  if (aba === "mundo") {
+    c.append(el("p", mundoLido ? "Tudo aqui vale para todos e fica salvo." : "Ainda sem conexão com o banco: as mudanças não serão salvas."));
+    let d = secao("Mover coisas");
+    linha(d, bt("Editar este lugar", () => { fecharJanela(); abrirEditor(); }, true), bt("Mover lugares no mapa", () => { fecharJanela(); $("bMapa").click(); moverMapa(true); }));
+    d = secao("Clima e evento");
+    linha(d, ...Object.entries(CLIMAS).map(([id, n]) => bt(n, () => { mudarMundo(m => { m.clima = id; }); painelDev(); }, mundo.clima === id)));
+    d = secao("Notícia no jornal");
+    const t = campo("Título da notícia", mundo.jornal.t, { maxLength: 40, placeholder: "título" }), txt = campo("Texto da notícia", mundo.jornal.txt, { maxLength: 300, placeholder: "texto" });
+    d.append(t, txt); linha(d, bt("Publicar", () => { mudarMundo(m => { m.jornal = { t: t.value, txt: txt.value }; }); placa("Notícia no jornal!"); }, true));
+    d = secao("Desfazer");
+    let certeza = false;
+    linha(d, bt("Desfazer última", () => { if (historia.length) { desfazer(); painelDev(); } else placa("Nada a desfazer"); }), bt("Voltar tudo ao original", e => { if (!certeza) { certeza = true; e.target.textContent = "Toque de novo para confirmar"; return; } mudarMundo(m => Object.assign(m, mundoVazio())); painelDev(); }));
+  }
+  if (aba === "lugares") {
+    const d = secao("Editar lugar"), corpo = el("div", null, { className: "corpo" });
+    const abre = id => {
+      const l = mundo.lugares[id] || {}, o = ORIGINAL[id], cs = { nome: campo("Nome", l.nome || "", { maxLength: 16, placeholder: o.nome }), desc: campo("Descrição", l.desc || "", { maxLength: 120, placeholder: o.desc }), morador: campo("Morador", l.morador || "", { maxLength: 14, placeholder: o.morador }), fala: campo("Fala do morador", l.fala || "", { maxLength: 60, placeholder: "uma fala nova" }) };
+      corpo.replaceChildren();
+      for (const [k, n] of [["nome", "Nome"], ["desc", "Descrição"], ["morador", "Nome do morador"], ["fala", "Fala do morador"]]) { const r = el("label", n); r.append(cs[k]); corpo.append(r); }
+      linha(corpo, bt("Salvar", () => { mudarMundo(m => { m.lugares[id] = Object.fromEntries(Object.entries(cs).map(([k, i]) => [k, i.value])); }); placa("Salvo!"); }, true));
+    };
+    d.append(lista("Lugar", Object.keys(SALAS).map(id => [id, ORIGINAL[id].nome]), eu.sala, abre), el("p", "Deixe vazio para usar o original."), corpo);
+    abre(eu.sala);
+  }
+  if (aba === "loja") {
+    let d = secao(`Preços: ${mundo.preco}%`);
+    linha(d, ...[["Grátis", 0], ["Metade", 50], ["Normal", 100], ["Dobro", 200]].map(([n, v]) => bt(n, () => { mudarMundo(m => { m.preco = v; }); painelDev(); }, mundo.preco === v)));
+    d = secao("O que está à venda");
+    d.append(el("p", mundo.vitrine.length ? `Escolhidos por você: ${mundo.vitrine.length}.` : "Automático: muda todo dia. Marque itens para escolher você."));
+    const g = el("div", null, { className: "linha" });
+    for (const i of TODOS) { const on = mundo.vitrine.includes(i.id), b = bt(i.nome, () => { mudarMundo(m => { m.vitrine = m.vitrine.includes(i.id) ? m.vitrine.filter(v => v !== i.id) : [...m.vitrine, i.id]; }); const liga = mundo.vitrine.includes(i.id); b.className = liga ? "forte" : ""; b.setAttribute("aria-pressed", liga); d.querySelector("p").textContent = mundo.vitrine.length ? `Escolhidos por você: ${mundo.vitrine.length}.` : "Automático: muda todo dia."; }, on); b.setAttribute("aria-pressed", on); g.append(b); }
+    linha(d, bt("Voltar ao automático", () => { mudarMundo(m => { m.vitrine = []; }); painelDev(); }));
+    d.append(g);
+  }
+}
+
+/* ---------- editor do lugar: arrastar placas, peças e enfeites ---------- */
+let editor = null, arrasto = null;
+for (const [id, d] of Object.entries(DECO)) $("editorDeco").append(el("option", d[0], { value: id }));
+function abrirEditor() { if (!dono || troca) return; mira(false); destino = null; jogador.tx = jogador.x; jogador.ty = jogador.y; editor = { sel: null }; $("app").classList.add("editando"); dica(); }
+function fecharEditor() { editor = null; pecasVistas = null; $("app").classList.remove("editando"); }
+const dica = () => { $("editorDica").textContent = editor?.sel ? (editor.sel.tipo === "deco" ? "Arraste, mude o tamanho ou apague." : "Arraste para mudar de lugar.") : "Toque em algo e arraste."; for (const b of ["eMenor", "eMaior", "eApagar"]) $(b).disabled = editor?.sel?.tipo !== "deco"; };
+/* caixa em volta de cada coisa: [centro x, base y, largura, altura] */
+function coisas() {
+  const v = [];
+  for (const [k, q] of Object.entries(ORIGINAL[eu.sala].alvos)) { const c = caixaAlvo(q.a); v.push({ tipo: "alvo", id: k, c: [c.x, c.y + 24, c.w, 48], x: q.a.x, y: q.a.y }); }
+  decoDe(eu.sala).forEach((d, i) => v.push({ tipo: "deco", id: i, c: [d.x, d.y, DECO[d.t][1] * d.e, DECO[d.t][2] * d.e], x: d.x, y: d.y }));
+  for (const [id, c] of pecasVistas || []) { const o = mundo.pecas[eu.sala]?.[id] || { x: 0, y: 0 }; v.push({ tipo: "peca", id, c, x: o.x, y: o.y }); }
+  return v;
+}
+const mesma = (a, b) => a && b && a.tipo === b.tipo && a.id === b.id;
+const noCanvas = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / cam.k + cam.x, (e.clientY - r.top) / cam.k + cam.y]; };
+function tocarEditor(e) {
+  const [x, y] = noCanvas(e), ordem = { alvo: 0, deco: 1, peca: 2 };
+  const achou = coisas().filter(({ c }) => Math.abs(x - c[0]) < c[2] / 2 + 6 && y < c[1] + 6 && y > c[1] - c[3] - 6).sort((a, b) => ordem[a.tipo] - ordem[b.tipo] || a.c[2] * a.c[3] - b.c[2] * b.c[3])[0];
+  editor.sel = achou ? { tipo: achou.tipo, id: achou.id } : null;
+  dica();
+  if (achou) { arrasto = { ...editor.sel, dx: achou.x - x, dy: achou.y - y, antes: copia(mundo), mexeu: false }; cv.setPointerCapture(e.pointerId); }
+}
+cv.addEventListener("pointermove", e => {
+  if (!arrasto) return;
+  const [x, y] = noCanvas(e), m = copia(mundo), s = eu.sala, a = arrasto, p = { x: Math.round(x + a.dx), y: Math.round(y + a.dy) };
+  a.mexeu = true;
+  if (a.tipo === "alvo") (m.alvos[s] ||= {})[a.id] = { x: limita(p.x, 40, 560), y: limita(p.y, 60, 940) };
+  if (a.tipo === "peca") (m.pecas[s] ||= {})[a.id] = p;
+  if (a.tipo === "deco") Object.assign(m.deco[s][a.id], { x: limita(p.x, 0, L), y: limita(p.y, 40, A) });
+  aplicarMundo(lerMundo(m));
+});
+for (const ev of ["pointerup", "pointercancel"]) cv.addEventListener(ev, () => { if (!arrasto) return; const a = arrasto; arrasto = null; if (a.mexeu) { historia.push(a.antes); gravar(); } });
+function desenharEditor() {
+  if (!editor) return;
+  tela.save(); tela.setLineDash([9, 7]);
+  for (const q of coisas()) { const [x, y, w, h] = q.c, sel = mesma(q, editor.sel); ret(tela, x - w / 2 - 4, y - h - 4, w + 8, h + 8, sel ? "#ffd35c44" : null, 8, 0); tela.strokeStyle = sel ? "#d6452f" : "#ffffffcc"; tela.lineWidth = sel ? 5 : 3; tela.stroke(); }
+  tela.restore();
+}
+$("eAdd").onclick = () => {
+  if (decoDe(eu.sala).length >= 60) return placa("Limite de 60 enfeites");
+  const x = Math.round(cam.x + cv.clientWidth / cam.k / 2 + rand(-40, 40)), y = Math.round(rand(650, 720));
+  mudarMundo(m => { (m.deco[eu.sala] ||= []).push({ t: $("editorDeco").value, x, y, e: 1 }); });
+  editor.sel = { tipo: "deco", id: decoDe(eu.sala).length - 1 }; dica();
+};
+const tamanho = k => { if (editor?.sel?.tipo === "deco") mudarMundo(m => { const d = m.deco[eu.sala][editor.sel.id]; d.e = limita(Math.round(d.e * k * 100) / 100, .4, 3); }); };
+$("eMenor").onclick = () => tamanho(.85);
+$("eMaior").onclick = () => tamanho(1.18);
+$("eApagar").onclick = () => { if (editor?.sel?.tipo !== "deco") return; const i = editor.sel.id; editor.sel = null; mudarMundo(m => { m.deco[eu.sala].splice(i, 1); }); dica(); };
+$("eDesfazer").onclick = () => { editor.sel = null; if (historia.length) desfazer(); else placa("Nada a desfazer"); dica(); };
+$("ePronto").onclick = () => fecharEditor();
+
+/* arrastar os lugares na ilha */
+let arrastoMapa = null, movendoMapa = false;
+function moverMapa(v) { movendoMapa = v && dono; $("mapa").classList.toggle("mover", movendoMapa); $("bMapaMover").textContent = movendoMapa ? "Pronto" : "Mover"; $("bMapaMover").className = movendoMapa ? "forte" : ""; }
+$("bMapaMover").onclick = () => moverMapa(!movendoMapa);
+function arrastarNoMapa(b, id) {
+  b.onpointerdown = e => { if (!movendoMapa) return; arrastoMapa = { id, antes: copia(mundo), mexeu: false }; b.setPointerCapture(e.pointerId); };
+  b.onpointermove = e => {
+    if (arrastoMapa?.id !== id) return;
+    const r = $("ilha").getBoundingClientRect(), m = copia(mundo);
+    m.mapa[id] = { x: Math.round(limita((e.clientX - r.left) / r.width * 540, 80, 460)), y: Math.round(limita((e.clientY - r.top) / r.height * 1280, 100, 1190)) };
+    arrastoMapa.mexeu = true; aplicarMundo(lerMundo(m));
+  };
+  b.onpointerup = b.onpointercancel = () => { const a = arrastoMapa; arrastoMapa = null; if (a?.mexeu) { historia.push(a.antes); gravar(); } };
+}
 
 /* ---------- som ---------- */
 let audio = null, mudo = false, nota = 0;
@@ -979,7 +1290,7 @@ function quadro(now) {
   if (!bloqueado()) {
     const dx = teclas.has("ArrowRight") - teclas.has("ArrowLeft"), dy = teclas.has("ArrowDown") - teclas.has("ArrowUp");
     if (dx || dy) { destino = null; andarAte(jogador.x + dx * 20, jogador.y + dy * 20); }
-    mover(jogador, dt, 270);
+    mover(jogador, dt, 270 * velocidade);
     if (destino && !jogador.andando) { const d = destino; destino = null; if (d.para) viajar(d.para); else d.acao(); }
     if (eu.sala === "praia") {
       const n = conchas.length;
@@ -1015,6 +1326,8 @@ function quadro(now) {
     }
   }
   ajustar();
+  if (editor) pecasVistas = new Map();
+  tela.save(); if (editor) { tela.beginPath(); tela.rect(0, 0, L, A); tela.clip(); }
   cenario(eu.sala, agora);
   for (const d of alvos()) {
     const c = caixaAlvo(d);
@@ -1026,7 +1339,9 @@ function quadro(now) {
   for (const s of splats = splats.filter(s => s.ate > agora)) { elipse(tela, s.x, s.y, 16, 9, "#fff", 2); for (const [a, b] of [[-22, -8], [20, -10], [4, 14]]) elipse(tela, s.x + a, s.y + b, 5, 4, "#fff", 2); }
   if (jogador.andando) { const o = 1 + Math.sin(agora * 10) * .2; elipse(tela, jogador.tx, jogador.ty, 16 * o, 7 * o, "#ffffff99", 2); }
   const lista = [...gente(), ...amigosAqui(), jogador].sort((a, b) => a.y - b.y);
-  for (const p of lista) {
+  const cena = [...lista, ...decoDe(eu.sala)].sort((a, b) => a.y - b.y);
+  for (const p of cena) {
+    if (DECO[p.t]) { desenharDeco(p, agora); continue; }
     p.t += dt;
     if (p.emote && agora > p.emoteAte) p.emote = "";
     const meu = p.jogador;
@@ -1039,7 +1354,10 @@ function quadro(now) {
   for (const b of [bola, ...bolasAmigos]) if (b) elipse(tela, b.x0 + (b.x1 - b.x0) * b.p, b.y0 + (b.y1 - b.y0) * b.p - Math.sin(b.p * Math.PI) * 110, 11, 11, "#fff");
   fx.desenha(tela, dt);
   FRENTE[eu.sala]?.(agora);
+  clima(agora);
+  tela.restore();
   for (const p of lista) if (p.falaAte > agora) balao(p);
+  desenharEditor();
   cortina(dt);
   requestAnimationFrame(quadro);
 }
@@ -1062,7 +1380,7 @@ if (!SALAS[eu.sala]) eu.sala = "praca";
 irPara(eu.sala);
 document.fonts?.load('20px "Patrick Hand"').catch(() => {});
 requestAnimationFrame(quadro);
-conectar();
+conectar(); ligarMundo(); ligarDono();
 </script>
 </body>
 </html>
