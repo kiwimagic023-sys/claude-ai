@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ilha Capivara</title>
-<meta name="claude:search" content="Jogo original em português de um mundo social com capivaras, no gênero de ilhas virtuais com minijogos, feito para celular. Você explora a ilha pelo mapa, conversa, joga no fliperama, pesca, atira bolas de neve, lê o jornal e compra roupas numa loja que muda todo dia. Visual desenhado à mão com traço de tinta.">
+<meta name="claude:search" content="Jogo original em português de um mundo social com capivaras, no gênero de ilhas virtuais com minijogos, feito para celular. Você explora a ilha pelo mapa, conversa, joga no fliperama, pesca, atira bolas de neve, lê o jornal e compra roupas numa loja que muda todo dia. Multijogador: amigos com a página aberta aparecem na ilha ao vivo. Visual desenhado à mão com traço de tinta.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
 <style>
   :root{--tinta:#23201d;--papel:#fbf7ee;--sol:#ffd35c;--torto:255px 18px 225px 18px/18px 225px 18px 255px}
@@ -22,6 +22,12 @@
   .icone{display:flex;align-items:center;justify-content:center;width:56px;height:56px;padding:4px;flex:none}
   svg{width:100%;height:100%;fill:none;stroke:var(--tinta);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
   #bJornal{position:absolute;left:10px;top:10px}
+  #bAmigos{position:absolute;right:10px;top:10px}
+  #quantos{position:absolute;right:-7px;bottom:-7px;min-width:26px;height:26px;border:3px solid var(--tinta);border-radius:13px;background:#8fe0a0;font-size:16px;line-height:20px;padding:0 4px}
+  #quantos[hidden]{display:none}
+  .amigo{display:flex;align-items:center;gap:8px;text-align:left;border-bottom:2px dashed #23201d55;padding-bottom:6px}
+  .amigo canvas{width:56px;height:62px;flex:none}
+  .amigo div{flex:1;min-width:0;line-height:1.1;overflow-wrap:anywhere}
   #cantos{position:absolute;right:10px;bottom:10px;display:flex;gap:8px}
   #bBola{border-radius:50%}
   #bBola.mirando{background:#9fd8ff;box-shadow:0 0 0 4px #fff}
@@ -99,6 +105,7 @@
   <div id="vista">
     <canvas id="jogo" aria-label="Ilha Capivara"></canvas>
     <button class="icone" id="bJornal" aria-label="Jornal"><svg viewBox="0 0 48 48"><path d="M12 7h27c5 0 5 8 0 8h-3v24c0 5-8 5-8 2H9c-5 0-5-8 0-8h3z" fill="#fff"/><path d="M18 17h12M18 24h12M18 31h7"/></svg></button>
+    <button class="icone" id="bAmigos" aria-label="Amigos online"><svg viewBox="0 0 48 48"><circle cx="32" cy="17" r="7" fill="#9fd8ff"/><path d="M27 40c0-9 3-13 7-13 6 0 9 5 9 13z" fill="#9fd8ff"/><circle cx="17" cy="16" r="8" fill="#fff"/><path d="M5 41c0-10 5-14 12-14s12 4 12 14z" fill="#fff"/></svg><span id="quantos" hidden></span></button>
     <div id="cantos">
       <button class="icone" id="bMissoes" aria-label="Missões"><svg viewBox="0 0 48 48"><path d="M10 8l30 4-4 29-30-4z" fill="#fff"/><path d="M15 18l3 3 5-6M14 29l3 3 5-6M28 22l7 1M27 32l6 1"/></svg></button>
       <button class="icone" id="bBola" aria-label="Bola de neve" aria-pressed="false"><svg viewBox="0 0 48 48"><circle cx="24" cy="25" r="16" fill="#fff"/><path d="M15 23c1-5 5-8 9-8M31 32l2-3"/></svg></button>
@@ -116,7 +123,7 @@
     <div id="topoMapa"><button class="icone" id="bVoltar" aria-label="Voltar"><svg viewBox="0 0 48 48"><path d="M5 24L22 8v9h20v14H22v9z" fill="#fff"/></svg></button><h2>MAPA</h2></div>
     <div id="miolo">
       <div id="ilhaArea"><div id="ilha"><canvas width="540" height="1280"></canvas></div></div>
-      <div id="painel"><canvas id="foto" width="360" height="360"></canvas><h3 id="lugarNome"></h3><p id="desc"></p><button class="forte" id="bIr">IR</button></div>
+      <div id="painel"><canvas id="foto" width="360" height="360"></canvas><h3 id="lugarNome"></h3><p id="desc"></p><p id="quem"></p><button class="forte" id="bIr">IR</button></div>
     </div>
   </div>
 
@@ -142,7 +149,7 @@ const el = (tag, txt, props) => { const e = document.createElement(tag); if (txt
 
 /* ---------- estado salvo (mesma chave da primeira versão) ---------- */
 const CHAVE = "ilha-capivara-v1";
-let eu = { nome: "", moedas: 30, cor: "caramelo", chapeu: "", roupa: "", donos: ["caramelo"], conchas: 0, peixes: 0, frutas: 0, memorias: 0, bolas: 0, feitas: [], sala: "praca" };
+let eu = { nome: "", moedas: 30, cor: "caramelo", chapeu: "", roupa: "", donos: ["caramelo"], conchas: 0, peixes: 0, frutas: 0, memorias: 0, bolas: 0, rec: { frutas: 0, minhoca: 0 }, feitas: [], sala: "praca" };
 try { Object.assign(eu, JSON.parse(localStorage.getItem(CHAVE) || "{}")); } catch (e) {}
 const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(eu)); } catch (e) {} };
 
@@ -399,8 +406,122 @@ const gente = () => [...NPCS[eu.sala], ...visitas];
 const pular = p => { p.puloEm = agora; };
 
 function falar(p, t) { p.fala = t; p.falaAte = agora + 4; }
-function emocionar(p, emote, icone = "") { p.emote = emote; p.icone = icone; p.emoteAte = agora + (emote === "senta" ? 30 : 3); p.tx = p.x; p.ty = p.y; if (icone) { pular(p); fx.solta(6, p.x, p.y - 100, icone === "❤️" || icone === "😍" ? { forma: "coracao", cor: "#e8457a", tam: 8, vel: 60, sobe: 70, vida: 1.3 } : { forma: "estrela", cor: "#ffd35c", tam: 9, vel: 90, sobe: 40 }); } }
+function emocionar(p, emote, icone = "") { if (p === jogador) avisarRede("g", { e: emote, ic: icone }); p.emote = emote; p.icone = icone; p.emoteAte = agora + (emote === "senta" ? 30 : 3); p.tx = p.x; p.ty = p.y; if (icone) { pular(p); fx.solta(6, p.x, p.y - 100, icone === "❤️" || icone === "😍" ? { forma: "coracao", cor: "#e8457a", tam: 8, vel: 60, sobe: 70, vida: 1.3 } : { forma: "estrela", cor: "#ffd35c", tam: 9, vel: 90, sobe: 40 }); } }
 function ganhar(n) { eu.moedas += n; salvar(); if (n > 0) bip([784, 1047]); checarMissoes(); }
+
+/* ---------- multijogador ----------
+   Todos com a página aberta estão na mesma "room". Cada um publica só o próprio
+   estado em presence({ j }); falas, gestos e bolas levam um número que cresce, e
+   quem recebe reage quando o número muda. O que chega é de outra pessoa: tudo é
+   conferido em lerAmigo antes de usar, e nada vira HTML. */
+const EMOJIS = ["😄", "😂", "😍", "😎", "😢", "😡", "❤️", "👍"], GESTOS = ["aceno", "danca", "senta", "pulo", "gira", "bolhas", "emoji"];
+const JOGOS = { frutas: "Chuva de Frutas", minhoca: "Minhoca Faminta" };
+let rede = null, situacao = "conectando", entrou = false, partida = null, ultimoEnvio = "";
+const meus = { f: { i: 0 }, g: { i: 0 }, b: { i: 0 } };
+const amigos = new Map();
+let bolasAmigos = [];
+const amigosAqui = () => [...amigos.values()].filter(a => a.sala === eu.sala);
+const avisarRede = (tipo, dados) => { meus[tipo] = { i: meus[tipo].i + 1, ...dados }; sincronizar(); };
+function sincronizar() {
+  if (!rede || !entrou) return;
+  const n = Math.round, j = { n: eu.nome, s: eu.sala, x: n(jogador.x), y: n(jogador.y), tx: n(jogador.tx), ty: n(jogador.ty), l: jogador.lado, c: eu.cor, h: eu.chapeu, r: eu.roupa, rec: eu.rec, p: partida, ...meus };
+  const txt = JSON.stringify(j);
+  if (txt === ultimoEnvio) return;
+  ultimoEnvio = txt;
+  rede.presence({ j }).catch(() => { ultimoEnvio = ""; });
+}
+setInterval(sincronizar, 100);
+
+const tem = (o, k) => typeof k === "string" && Object.hasOwn(o, k);
+const num = (v, a, b, padrao) => Number.isFinite(v) ? limita(v, a, b) : padrao;
+const frase = (v, max) => typeof v === "string" ? v.replace(/[\p{C}\s]+/gu, " ").trim().slice(0, max) : "";
+function lerAmigo(j) {
+  if (!j || typeof j !== "object" || !tem(SALAS, j.s)) return null;
+  const x = num(j.x, 0, L, 300), y = num(j.y, 0, A, 780), o = v => v && typeof v === "object" ? v : {};
+  return {
+    nome: frase(j.n, 14) || "Capi", sala: j.s, x, y, tx: num(j.tx, 0, L, x), ty: num(j.ty, 0, A, y), lado: j.l === -1 ? -1 : 1,
+    cor: tem(CORES, j.c) ? j.c : "caramelo", chapeu: tem(CHAPEUS, j.h) ? j.h : "", roupa: tem(ROUPAS, j.r) ? j.r : "",
+    rec: { frutas: num(o(j.rec).frutas, 0, 9999, 0), minhoca: num(o(j.rec).minhoca, 0, 9999, 0) },
+    partida: tem(JOGOS, o(j.p).id) ? { id: j.p.id, pontos: num(j.p.pontos, 0, 9999, 0) } : null,
+    f: { i: o(j.f).i, t: frase(o(j.f).t, 60) },
+    g: { i: o(j.g).i, e: GESTOS.includes(o(j.g).e) ? j.g.e : "", ic: EMOJIS.includes(o(j.g).ic) ? j.g.ic : "" },
+    b: { i: o(j.b).i, x: num(o(j.b).x, 0, L, x), y: num(o(j.b).y, 0, A, y) },
+  };
+}
+function atualizarAmigos(lista) {
+  const vivos = new Set();
+  for (const p of lista) {
+    if (p.sameTab || p.kind !== "viewer") continue;
+    const d = lerAmigo(p.presence.j);
+    if (!d) continue;
+    vivos.add(p.peer);
+    let a = amigos.get(p.peer);
+    const novo = !a;
+    if (novo) { a = bicho({ amigo: true, visto: { f: d.f.i, g: d.g.i, b: d.b.i } }); amigos.set(p.peer, a); if (entrou) { placa(`${d.nome} chegou!`); bip([659, 880]); } }
+    else if (a.ultimo === p.presence) continue;
+    a.ultimo = p.presence;
+    const pulou = novo || a.sala !== d.sala || Math.hypot(a.x - d.x, a.y - d.y) > 160;
+    if (pulou) { a.x = d.x; a.y = d.y; a.lado = d.lado; }
+    Object.assign(a, { nome: d.nome, sala: d.sala, tx: d.tx, ty: d.ty, cor: d.cor, chapeu: d.chapeu, roupa: d.roupa, rec: d.rec, partida: d.partida });
+    const mudou = k => { const m = a.visto[k] !== d[k].i; a.visto[k] = d[k].i; return m && a.sala === eu.sala && !aberta("mapa"); };
+    if (mudou("f") && d.f.t) { falar(a, d.f.t); bip([740]); }
+    if (mudou("g")) { if (d.g.e) emocionar(a, d.g.e, d.g.e === "emoji" ? d.g.ic : ""); else a.emote = ""; }
+    if (mudou("b") && bolasAmigos.length < 20) { a.lado = d.b.x < a.x ? -1 : 1; bolasAmigos.push({ x0: a.x, y0: a.y - 55, x1: d.b.x, y1: d.b.y, p: 0, sala: a.sala, de: a }); }
+  }
+  for (const [id, a] of amigos) if (!vivos.has(id)) { amigos.delete(id); if (entrou) placa(`${a.nome} saiu`); }
+  $("quantos").hidden = !amigos.size;
+  $("quantos").textContent = amigos.size;
+}
+async function conectar() {
+  const falhou = () => { rede = null; situacao = "indisponivel"; atualizarAmigos([]); };
+  try {
+    const room = await window.claude?.use?.("room");
+    if (!room) return falhou();
+    rede = room;
+    room.onConnection(on => { situacao = on ? "online" : "conectando"; }, falhou);
+    room.onPeers(m => atualizarAmigos(m.peers), falhou);
+  } catch (e) { falhou(); }
+}
+function moverBolasAmigas(dt) {
+  for (const b of bolasAmigos) {
+    b.p += dt * 2;
+    if (b.p < 1 || b.sala !== eu.sala) continue;
+    splats.push({ x: b.x1, y: b.y1, ate: agora + 3 }); fx.solta(16, b.x1, b.y1, { tam: 7, vel: 170, sobe: 90, g: 420, vida: .7 });
+    const alvo = [jogador, ...amigosAqui(), ...gente()].find(p => p !== b.de && Math.abs(p.x - b.x1) < 45 && b.y1 > p.y - 110 && b.y1 < p.y + 20);
+    if (alvo) { pular(alvo); bip([180]); }
+    if (alvo === jogador) falar(jogador, "Brrr!");
+  }
+  bolasAmigos = bolasAmigos.filter(b => b.p < 1 && b.sala === eu.sala);
+}
+/* placar ao vivo de quem está no mesmo minijogo */
+function marcar(id, pontos) { partida = id && { id, pontos }; if (id && pontos > eu.rec[id]) { eu.rec[id] = pontos; salvar(); } }
+function rivais(g, id, x, y) { [...amigos.values()].filter(a => a.partida?.id === id).slice(0, 5).forEach((a, i) => texto(g, `${a.nome}: ${a.partida.pontos}`, x, y + i * 22, 20, "#1668a8", "left")); }
+function ranking(id) {
+  const v = [{ nome: "você", n: eu.rec[id] }, ...[...amigos.values()].map(a => ({ nome: a.nome, n: a.rec[id] }))].sort((a, b) => b.n - a.n).slice(0, 5);
+  return "Recordes: " + v.map((q, i) => `${i + 1}º ${q.nome} (${q.n})`).join(", ");
+}
+$("bAmigos").onclick = () => {
+  const c = abrirJanela("Amigos online");
+  let antes = "";
+  const monta = () => {
+    const chave = situacao + [...amigos].map(([id, a]) => [id, a.nome, a.sala, a.partida?.id, a.cor, a.chapeu, a.roupa]).join("|");
+    if (chave === antes) return;
+    antes = chave;
+    c.replaceChildren();
+    c.append(el("p", { online: amigos.size ? "Vocês estão na mesma ilha!" : "Conectado. Ninguém mais por aqui ainda.", conectando: "Conectando…", indisponivel: "O modo online não está disponível aqui. Abra o jogo pelo link do Claude, com sua conta. Você pode jogar sozinho normalmente." }[situacao]));
+    for (const a of amigos.values()) {
+      const li = el("div", null, { className: "amigo" }), cv2 = el("canvas", null, { width: 112, height: 124 }), g = cv2.getContext("2d"), info = el("div");
+      g.scale(.8, .8); capivara(g, 66, 142, { cor: a.cor, chapeu: a.chapeu, roupa: a.roupa });
+      info.append(el("h3", a.nome), el("span", a.partida ? `jogando ${JOGOS[a.partida.id]}` : SALAS[a.sala].nome));
+      li.append(cv2, info, el("button", a.sala === eu.sala ? "Está aqui" : "Ir até", { className: "forte", disabled: a.sala === eu.sala, onclick: () => { const s = a.sala; fecharJanela(); viajar(s); } }));
+      c.append(li);
+    }
+    if (situacao !== "indisponivel") c.append(el("p", "Para chamar alguém: use Compartilhar, no alto da página do Claude, e convide a pessoa. Ela entra com a conta dela e aparece aqui."));
+  };
+  monta();
+  const id = setInterval(monta, 500);
+  limpar = () => clearInterval(id);
+};
 
 /* ---------- avisos ---------- */
 let placaTimer;
@@ -430,7 +551,7 @@ function irPara(sala) {
   jogador.x = jogador.tx = volta ? limita(volta.x, 140, 460) : 300;
   jogador.y = jogador.ty = limita(volta ? volta.y - 40 : 780, s.topo + 60, 870);
   jogador.emote = "";
-  fx.limpa(); visitas = []; visitas.push(novaVisita(sala, true)); visitas.push(novaVisita(sala, false));
+  fx.limpa(); bolasAmigos = []; visitas = []; visitas.push(novaVisita(sala, true)); visitas.push(novaVisita(sala, false));
   for (const n of NPCS[sala]) if (Math.abs(n.x - jogador.x) < 130) n.x = n.tx = jogador.x > 300 ? 150 : 450;
   if (sala === "praia") espalharConchas();
   const anfitriao = NPCS[sala][0];
@@ -502,18 +623,20 @@ function atirar(de, x, y) {
   if (bola) return;
   de.lado = x < de.x ? -1 : 1;
   if (de === jogador) { jogador.tx = jogador.x; jogador.ty = jogador.y; }
+  if (de === jogador) avisarRede("b", { x: Math.round(x), y: Math.round(y) });
   bola = { de, x0: de.x, y0: de.y - 55, x1: x, y1: y, p: 0 };
   bip([330]);
 }
 function acertar(b) {
   splats.push({ x: b.x1, y: b.y1, ate: agora + 3 }); fx.solta(16, b.x1, b.y1, { tam: 7, vel: 170, sobe: 90, g: 420, vida: .7 });
   const bateu = p => p !== b.de && Math.abs(p.x - b.x1) < 45 && b.y1 > p.y - 110 && b.y1 < p.y + 20;
-  const alvo = [...gente(), jogador].find(bateu);
+  const alvo = [...amigosAqui(), ...gente(), jogador].find(bateu);
   if (alvo) pular(alvo);
   if (alvo === jogador) { falar(jogador, "Brrr!"); return bip([180]); }
   const bon = eu.sala === "morro" && bonecos.find(o => o.caiu <= agora && bateu(o));
   if (!alvo && !bon) return;
   eu.bolas++; salvar(); bip([180, 500]); checarMissoes();
+  if (alvo?.amigo) return;
   if (bon) bon.caiu = agora + 6;
   else { falar(alvo, sorteia(["Ei!", "Que gelado!", "Agora é a minha vez!"])); setTimeout(() => { if (gente().includes(alvo)) atirar(alvo, jogador.x, jogador.y - 45); }, 1200); }
 }
@@ -521,6 +644,7 @@ function acertar(b) {
 /* ---------- conversa e gestos ---------- */
 function responder(msg) {
   const perto = p => Math.hypot(p.x - jogador.x, p.y - jogador.y), n = gente().sort((a, b) => perto(a) - perto(b))[0], m = msg.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (amigosAqui().length && perto(n) > 150) return; // conversa entre amigos: os moradores não se metem
   let r = sorteia(n.frases);
   if (/\b(oi+|ola|eai|bom dia|boa tarde|boa noite)\b/.test(m)) r = `Oi, ${eu.nome}!`;
   else if (/tchau|ate mais/.test(m)) r = "Até mais! Volte sempre.";
@@ -537,10 +661,10 @@ $("chat").addEventListener("submit", e => {
   e.preventDefault();
   const t = $("fala").value.trim();
   if (!t || bloqueado()) return;
-  falar(jogador, t); responder(t); $("fala").value = ""; $("fala").blur();
+  falar(jogador, t); avisarRede("f", { t }); responder(t); $("fala").value = ""; $("fala").blur();
 });
 const gesto = (rotulo, emote, icone, props) => $("gestos").append(el("button", rotulo, Object.assign({ type: "button", onclick: () => { emocionar(jogador, emote, icone); $("gestos").classList.remove("aberta"); } }, props)));
-for (const e of ["😄", "😂", "😍", "😎", "😢", "😡", "❤️", "👍"]) gesto(e, "emoji", e);
+for (const e of EMOJIS) gesto(e, "emoji", e);
 gesto("acenar", "aceno", "", { className: "gesto" }); gesto("dançar", "danca", "", { className: "gesto" }); gesto("sentar", "senta", "", { className: "gesto" });
 gesto("pular", "pulo", "", { className: "gesto" }); gesto("girar", "gira", "", { className: "gesto" }); gesto("bolhas", "bolhas", "", { className: "gesto" });
 $("bGestos").onclick = () => $("gestos").classList.toggle("aberta");
@@ -568,7 +692,7 @@ $("bJornal").onclick = () => {
   const noticia = (t, txt) => { const d = el("div", null, { className: "noticia" }); d.append(el("h3", t), el("p", txt)); c.append(d); };
   noticia("Vitrine de hoje", vitrine().map(i => i.nome).join(", ") + ".");
   noticia("Neve no Morro Gelado", "Os bonecos voltaram. Quem acerta mais bolas de neve?");
-  noticia("Novos lugares", "O fliperama e o farol abriram as portas. Veja no mapa.");
+  noticia("Ilha cheia", "Agora dá para jogar com amigos! Toque nas duas cabecinhas no alto da tela.");
   c.append(el("button", mudo ? "Ligar o som" : "Desligar o som", { onclick: e => { mudo = !mudo; e.target.textContent = mudo ? "Ligar o som" : "Desligar o som"; } }));
 };
 
@@ -620,7 +744,7 @@ function abrirLoja(aba = "hoje") {
 
 /* ---------- minijogos ---------- */
 function telaJogo(c, w, h) { const m = el("canvas", null, { width: w, height: h, className: "joguinho" }); c.append(m); return m; }
-function fim(c, txt, deNovo) { c.append(el("p", txt), el("button", "Jogar de novo", { className: "forte", onclick: deNovo })); }
+function fim(c, txt, deNovo, id) { c.append(el("p", txt)); if (id && amigos.size) c.append(el("p", ranking(id))); c.append( el("button", "Jogar de novo", { className: "forte", onclick: deNovo })); }
 
 function jogoFrutas() {
   const c = abrirJanela("Chuva de Frutas");
@@ -643,13 +767,13 @@ function jogoFrutas() {
     for (const i of itens) { g.save(); g.translate(i.x, i.y); g.rotate(calmo ? 0 : i.y * .012 * (i.x > 200 ? 1 : -1)); figura(g, i.f, 0, 0, 1.2); g.restore(); }
     const corre = Math.abs(x - ultX) > .6; if (corre) lado = x > ultX ? 1 : -1; ultX = x;
     capivara(g, x, 425, { cor: eu.cor, chapeu: eu.chapeu, roupa: eu.roupa, t: now / 1000, andando: corre, lado });
-    pts.desenha(g, dt);
+    pts.desenha(g, dt); if (resta > 0) marcar("frutas", pontos); rivais(g, "frutas", 14, 50);
     texto(g, `frutas: ${pontos}`, 14, 24, 26, TINTA, "left"); texto(g, `${Math.max(0, Math.ceil(resta))}s`, 386, 24, 26, TINTA, "right");
     if (resta > 0) id = requestAnimationFrame(quadro);
-    else { fim(c, `Fim! Você ganhou ${pontos} sementes.`, jogoFrutas); ganhar(pontos); }
+    else { fim(c, `Fim! Você ganhou ${pontos} sementes.`, jogoFrutas, "frutas"); marcar(null); ganhar(pontos); }
   };
   id = requestAnimationFrame(quadro);
-  limpar = () => { cancelAnimationFrame(id); salvar(); checarMissoes(); };
+  limpar = () => { cancelAnimationFrame(id); marcar(null); salvar(); checarMissoes(); };
 }
 
 function jogoMinhoca() {
@@ -673,21 +797,21 @@ function jogoMinhoca() {
     pos.slice().reverse().forEach(([x, y], i) => elipse(g, x, y, 15 + Math.sin(now / 120 + i), 15 + Math.sin(now / 120 + i), "#f08a9b"));
     const [x, y] = pos[0];
     for (const l of [-1, 1]) { const ex = x + dir[0] * 5 - dir[1] * 6 * l, ey = y + dir[1] * 5 + dir[0] * 6 * l; if (morta) { risco(g, [ex - 3, ey - 3, ex + 3, ey + 3], TINTA, 2); risco(g, [ex + 3, ey - 3, ex - 3, ey + 3], TINTA, 2); } else elipse(g, ex, ey, 3, 3, TINTA, 0); }
-    pts.desenha(g, dt);
+    pts.desenha(g, dt); if (!morta) marcar("minhoca", pontos); rivais(g, "minhoca", 10, 16);
     raf = requestAnimationFrame(desenha);
   };
   const passo = () => {
     dir = prox;
     const cabeca = [corpo[0][0] + dir[0], corpo[0][1] + dir[1]];
     const bateu = cabeca.some(v => v < 0 || v >= N) || corpo.slice(0, -1).some(p => p[0] === cabeca[0] && p[1] === cabeca[1]);
-    if (bateu) { morta = true; pts.solta(12, corpo[0][0] * q + 16, corpo[0][1] * q + 16, { forma: "estrela", cor: "#ffd35c", tam: 9, vel: 140 }); clearInterval(id); bip([200, 120]); fim(c, `Fim! Você ganhou ${pontos * 2} sementes.`, jogoMinhoca); ganhar(pontos * 2); return; }
+    if (bateu) { morta = true; pts.solta(12, corpo[0][0] * q + 16, corpo[0][1] * q + 16, { forma: "estrela", cor: "#ffd35c", tam: 9, vel: 140 }); clearInterval(id); bip([200, 120]); fim(c, `Fim! Você ganhou ${pontos * 2} sementes.`, jogoMinhoca, "minhoca"); marcar(null); ganhar(pontos * 2); return; }
     antesC = corpo.slice(); quando = performance.now();
     corpo.unshift(cabeca);
     if (cabeca[0] === comida[0] && cabeca[1] === comida[1]) { pontos++; bip([880]); pts.solta(10, cabeca[0] * q + 16, cabeca[1] * q + 16, { cor: "#e63946", tam: 5, vel: 130 }); do comida = [Math.floor(rand(0, N)), Math.floor(rand(0, N))]; while (corpo.some(p => p[0] === comida[0] && p[1] === comida[1])); }
     else corpo.pop();
   };
   raf = requestAnimationFrame(desenha); id = setInterval(passo, 200);
-  limpar = () => { clearInterval(id); cancelAnimationFrame(raf); removeEventListener("keydown", tecla); };
+  limpar = () => { clearInterval(id); marcar(null); cancelAnimationFrame(raf); removeEventListener("keydown", tecla); };
 }
 
 function jogoPesca() {
@@ -764,7 +888,7 @@ function jogoMemoria() {
 let escolhido = "praca";
 const miniCache = {};
 function enquadrar(id, t) { tela.save(); tela.scale(.6, .6); tela.translate(0, -(id === "farol" || id === "arcade" ? 60 : 200)); cenario(id, t); tela.restore(); }
-function animarMapa() { const antes = tela; tela = $("foto").getContext("2d"); enquadrar(escolhido, agora); tela = antes; desenharMapa(); }
+function animarMapa() { const antes = tela; tela = $("foto").getContext("2d"); enquadrar(escolhido, agora); tela = antes; desenharMapa(); const q = [...amigos.values()].filter(a => a.sala === escolhido).map(a => a.nome).join(", "), t = q && `Aqui: ${q}`; if ($("quem").textContent !== t) $("quem").textContent = t; }
 function mini(id) {
   if (!miniCache[id]) {
     const m = el("canvas", null, { width: 360, height: 360 }), antes = tela;
@@ -798,6 +922,7 @@ function desenharMapa() {
     const w = c.measureText(s.nome).width + 18;
     ret(c, x - w / 2, y + 54, w, 42, id === escolhido ? "#ffd35c" : "#fbf7ee", 9);
     texto(c, s.nome, x, y + 76, 38);
+    [...amigos.values()].filter(a => a.sala === id).slice(0, 4).forEach((a, i) => { c.save(); c.translate(x - 58 + i * 38, y + 52); c.scale(.55, .55); capivara(c, 0, 0, { cor: a.cor, chapeu: a.chapeu, roupa: a.roupa, t: agora + i, emote: "aceno" }); c.restore(); });
     if (id === eu.sala) { const o = -Math.abs(Math.sin(agora * 4)) * 14; poli(c, [x, y - 52 + o, x - 22, y - 96 + o, x + 22, y - 96 + o], "#d6452f", 4); }
   }
 }
@@ -874,7 +999,9 @@ function quadro(now) {
     if (p.saindo && !p.andando) visitas[visitas.indexOf(p)] = novaVisita(eu.sala, false);
     if (Math.random() < dt * .04 && p.falaAte < agora) falar(p, sorteia(p.frases));
   }
-  for (const p of [...gente(), jogador]) {
+  for (const a of amigosAqui()) mover(a, dt, 300);
+  moverBolasAmigas(dt);
+  for (const p of [...gente(), ...amigosAqui(), jogador]) {
     p.giro = calmo ? p.lado : (p.giro ?? p.lado) + (p.lado - (p.giro ?? p.lado)) * Math.min(1, dt * 14);
     const k = (agora - (p.puloEm ?? -9)) / .45;
     p.alt = calmo ? 0 : k < 1 ? Math.sin(k * Math.PI) * 32 : p.emote === "pulo" ? Math.abs(Math.sin(agora * 7)) * 34 : 0;
@@ -898,7 +1025,7 @@ function quadro(now) {
   if (eu.sala === "praia") for (const s of conchas) { figura(tela, "concha", s.x, s.y - 10); brilho(s.x + 12, s.y - 24, agora * 3 + s.x); }
   for (const s of splats = splats.filter(s => s.ate > agora)) { elipse(tela, s.x, s.y, 16, 9, "#fff", 2); for (const [a, b] of [[-22, -8], [20, -10], [4, 14]]) elipse(tela, s.x + a, s.y + b, 5, 4, "#fff", 2); }
   if (jogador.andando) { const o = 1 + Math.sin(agora * 10) * .2; elipse(tela, jogador.tx, jogador.ty, 16 * o, 7 * o, "#ffffff99", 2); }
-  const lista = [...gente(), jogador].sort((a, b) => a.y - b.y);
+  const lista = [...gente(), ...amigosAqui(), jogador].sort((a, b) => a.y - b.y);
   for (const p of lista) {
     p.t += dt;
     if (p.emote && agora > p.emoteAte) p.emote = "";
@@ -906,10 +1033,10 @@ function quadro(now) {
     capivara(tela, p.x, p.y, meu ? Object.assign({}, p, { cor: eu.cor, chapeu: eu.chapeu, roupa: eu.roupa }) : p);
     const nome = meu ? eu.nome || "Você" : p.nome;
     tela.lineJoin = "round"; tela.strokeStyle = TINTA; tela.lineWidth = 5; tela.font = '22px "Patrick Hand", "Comic Sans MS", cursive'; tela.textAlign = "center"; tela.textBaseline = "middle";
-    tela.strokeText(nome, p.x, p.y + 22); texto(tela, nome, p.x, p.y + 22, 22, meu ? "#ffd35c" : "#fff");
+    tela.strokeText(nome, p.x, p.y + 22); texto(tela, nome, p.x, p.y + 22, 22, meu ? "#ffd35c" : p.amigo ? "#8fe0ff" : "#fff");
     if (p.emote === "emoji") texto(tela, p.icone, p.x + 46, p.y - 112 + Math.sin(agora * 5) * 5, 38);
   }
-  if (bola) { const k = bola.p; elipse(tela, bola.x0 + (bola.x1 - bola.x0) * k, bola.y0 + (bola.y1 - bola.y0) * k - Math.sin(k * Math.PI) * 110, 11, 11, "#fff"); }
+  for (const b of [bola, ...bolasAmigos]) if (b) elipse(tela, b.x0 + (b.x1 - b.x0) * b.p, b.y0 + (b.y1 - b.y0) * b.p - Math.sin(b.p * Math.PI) * 110, 11, 11, "#fff");
   fx.desenha(tela, dt);
   FRENTE[eu.sala]?.(agora);
   for (const p of lista) if (p.falaAte > agora) balao(p);
@@ -926,6 +1053,7 @@ $("formInicio").addEventListener("submit", e => {
   eu.nome = $("nome").value.trim() || "Capi"; salvar();
   try { audio = audio || new AudioContext(); audio.resume(); } catch (err) {}
   $("inicio").classList.remove("aberta");
+  entrou = true; sincronizar();
   $("nome").blur();
   placa(SALAS[eu.sala].nome);
   falar(NPCS[eu.sala][0], `Que bom te ver, ${eu.nome}!`);
@@ -934,6 +1062,7 @@ if (!SALAS[eu.sala]) eu.sala = "praca";
 irPara(eu.sala);
 document.fonts?.load('20px "Patrick Hand"').catch(() => {});
 requestAnimationFrame(quadro);
+conectar();
 </script>
 </body>
 </html>
