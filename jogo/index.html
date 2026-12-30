@@ -43,6 +43,7 @@
   .corpo label{text-align:left;display:block}
   .secao{border-top:2px solid var(--tinta);padding-top:8px;text-align:left}
   .abas{flex-wrap:wrap}
+  .filtro{padding:2px 10px;font-size:16px}
   #cantos{position:absolute;right:10px;bottom:10px;display:flex;gap:8px}
   #bBola{border-radius:50%}
   #bBola.mirando{background:#9fd8ff;box-shadow:0 0 0 4px #fff}
@@ -166,13 +167,21 @@ const el = (tag, txt, props) => { const e = document.createElement(tag); if (txt
 
 /* ---------- estado salvo (mesma chave da primeira versão) ---------- */
 const CHAVE = "ilha-capivara-v1";
-let eu = { nome: "", moedas: 30, cor: "caramelo", chapeu: "", roupa: "", donos: ["caramelo"], conchas: 0, peixes: 0, frutas: 0, memorias: 0, bolas: 0, rec: { frutas: 0, minhoca: 0 }, feitas: [], sala: "praca" };
+let eu = { nome: "", moedas: 30, cor: "caramelo", chapeu: "", roupa: "", short: "", cabelo: "", donos: ["caramelo"], conchas: 0, peixes: 0, frutas: 0, memorias: 0, bolas: 0, rec: { frutas: 0, minhoca: 0 }, feitas: [], sala: "praca" };
 try { Object.assign(eu, JSON.parse(localStorage.getItem(CHAVE) || "{}")); } catch (e) {}
 const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(eu)); } catch (e) {} };
 
 const CORES = { caramelo: ["#b9824f", 0, "Caramelo"], chocolate: ["#7a4f35", 40, "Chocolate"], mel: ["#dca85a", 40, "Mel"], nuvem: ["#cfd6dc", 80, "Nuvem"], morango: ["#e58a97", 100, "Morango"], menta: ["#79c4a4", 100, "Menta"], anil: ["#7f97d8", 120, "Anil"], uva: ["#a584c9", 120, "Uva"], carvao: ["#55565e", 140, "Carvão"] };
 const CHAPEUS = { laranja: ["Laranja na cabeça", 25], palha: ["Chapéu de palha", 50], bone: ["Boné", 50], laco: ["Laço", 40], flor: ["Flor", 30], cartola: ["Cartola", 120], mergulho: ["Máscara de mergulho", 90], coroa: ["Coroa", 250], gorro: ["Gorro de lã", 60], pirata: ["Chapéu de pirata", 110], festa: ["Chapéu de festa", 35], fone: ["Fone de ouvido", 75] };
 const ROUPAS = { listrada: ["Camiseta listrada", 45], cachecol: ["Cachecol", 35], gravata: ["Gravata-borboleta", 30], capa: ["Capa vermelha", 130], colar: ["Colar de flores", 40], moletom: ["Moletom", 70], boia: ["Boia de praia", 55], macacao: ["Macacão jeans", 80] };
+
+/* camisas sociais: [cor, cor da gola e do punho, nome] */
+const CAMISAS = { camisa_branca: ["#ffffff", "#e6ebf2", "branca"], camisa_azul: ["#8fc1ef", "#ffffff", "azul"], camisa_rosa: ["#f7a9c4", "#ffffff", "rosa"], camisa_preta: ["#454852", "#6a6e7a", "preta"], camisa_verde: ["#6fbf8b", "#ffffff", "verde"], camisa_vinho: ["#a3344f", "#f3d9df", "vinho"], camisa_amarela: ["#ffdc6b", "#ffffff", "amarela"], camisa_lilas: ["#b9a1e6", "#ffffff", "lilás"] };
+for (const [id, v] of Object.entries(CAMISAS)) ROUPAS[id] = ["Camisa social " + v[2], 60];
+/* shorts: [nome, preço, cor, estampa] */
+const SHORTS = { short_jeans: ["Short jeans", 45, "#4f7fc0", "costura"], short_esporte: ["Short esportivo", 35, "#e0443e", "lateral"], short_social: ["Bermuda social", 60, "#3d414c", "vinco"], short_caqui: ["Bermuda cáqui", 50, "#cdab76", "bolso"], short_florido: ["Short florido", 55, "#2fa7a0", "flores"], short_xadrez: ["Bermuda xadrez", 55, "#d98a3d", "xadrez"], short_banho: ["Short de banho", 40, "#ffd23f", "ondas"], short_bolinhas: ["Short de bolinhas", 45, "#ef7fb0", "bolinhas"] };
+/* cabelos: [nome, preço, cor] */
+const CABELOS = { cab_curto: ["Cabelo curto", 40, "#6b4226"], cab_topete: ["Topete loiro", 60, "#f0c552"], cab_black: ["Black power", 80, "#33291f"], cab_moicano: ["Moicano verde", 90, "#5fd068"], cab_longo: ["Cabelo longo", 70, "#e9b949"], cab_rabo: ["Rabo de cavalo ruivo", 65, "#d9622b"], cab_chiquinha: ["Chiquinhas rosa", 75, "#f277b0"], cab_cacheado: ["Cabelo cacheado", 70, "#8a4b2a"], cab_chanel: ["Chanel azul", 75, "#4a79d9"], cab_coque: ["Coque preto", 60, "#3a3440"] };
 
 /* Só do dev: ficam fora de TODOS, então não entram na loja, nos presentes nem nos visitantes */
 const EXCLUSIVO = { astronauta: "roupa", coroadev: "chapeu" };
@@ -246,21 +255,23 @@ function capivara(c, x, y, o) {
   const orelha = t % 5.3 > 5 ? Math.sin(t * 40) * 3 : 0, piscando = t % 3.7 > 3.56;
   const danca = o.emote === "danca" ? Math.sin(t * 10) * 10 : 0;
   const senta = o.emote === "senta" ? 12 : 0;
-  const astro = o.roupa === "astronauta", pele = astro ? "#f4f6fa" : cor, bota = astro ? "#6d5bd0" : "#5b3a27";
+  const camisa = CAMISAS[o.roupa], short = o.roupa === "macacao" || o.roupa === "astronauta" ? null : SHORTS[o.short];
+  const astro = o.roupa === "astronauta", pele = astro ? "#f4f6fa" : camisa ? camisa[0] : cor, bota = astro ? "#6d5bd0" : "#5b3a27";
   c.save();
   elipse(c, x, y, 36 - alt * .3, 9 - alt * .08, "#0002", 0);
   c.translate(x + danca, y - Math.abs(danca) + senta - alt - Math.abs(passo) * 4);
   c.rotate(passo * .035 + danca * .012);
   c.scale(o.emote === "gira" ? (Math.cos(t * 9) < 0 ? -1 : 1) * Math.max(.3, Math.abs(Math.cos(t * 9))) : o.giro || o.lado || 1, 1 + Math.sin(t * 2.6) * .014 + alt * .002);
-  if (!senta) { ret(c, -20, -18 + anda * .4, 14, 19 - anda * .4, bota, 6); ret(c, 6, -18 - anda * .4, 14, 19 + anda * .4, bota, 6); }
+  if (!senta) { ret(c, -20, -18 + anda * .4, 14, 19 - anda * .4, bota, 6); ret(c, 6, -18 - anda * .4, 14, 19 + anda * .4, bota, 6); if (short) for (const x of [-22, 4]) ret(c, x, -20, 18, 14, short[2], 3); }
   if (o.roupa === "capa") poli(c, [-16, -58, -44 - Math.abs(vento), -10 + vento, -8, -14], "#d62f3d");
   if (astro) { ret(c, -46, -60, 24, 42, "#c3c9d8", 8); ret(c, -42, -52, 8, 14, "#ff9f45", 3, 2); }
   elipse(c, -2, -38, 30, 29, cor);
-  roupa(c, o.roupa);
-  if (o.emote === "aceno") { c.save(); c.translate(21, -36); c.rotate(-.55 + Math.sin(t * 12) * .35); ret(c, 0, -6, 32, 12, pele, 6); if (astro) ret(c, 22, -6, 10, 12, "#6d5bd0", 4, 2); c.restore(); }
-  else { c.save(); c.translate(19, -42); c.rotate(o.emote === "danca" ? -2 + Math.sin(t * 10) * .6 : alt ? -1.9 : passo * .55); ret(c, -6, -3, 12, 25, pele, 6); if (astro) ret(c, -6, 13, 12, 9, "#6d5bd0", 4, 2); c.restore(); }
-  elipse(c, -12, -91 + orelha, 7, 9, cor); elipse(c, -12, -90 + orelha, 2.5, 4, "#6d4430", 0);
-  elipse(c, 12, -93, 7, 9, cor); elipse(c, 12, -92, 2.5, 4, "#6d4430", 0);
+  if (o.roupa === "boia") { vestirShort(c, short); roupa(c, o.roupa); } else { roupa(c, o.roupa); vestirShort(c, short); }
+  cabelo(c, o, "tras", vento);
+  if (o.emote === "aceno") { c.save(); c.translate(21, -36); c.rotate(-.55 + Math.sin(t * 12) * .35); ret(c, 0, -6, 32, 12, pele, 6); if (camisa) { ret(c, 21, -6, 5, 12, camisa[1], 1, 2); ret(c, 25, -5, 8, 10, cor, 5, 2); } if (astro) ret(c, 22, -6, 10, 12, "#6d5bd0", 4, 2); c.restore(); }
+  else { c.save(); c.translate(19, -42); c.rotate(o.emote === "danca" ? -2 + Math.sin(t * 10) * .6 : alt ? -1.9 : passo * .55); ret(c, -6, -3, 12, 25, pele, 6); if (camisa) { ret(c, -5, 15, 10, 8, cor, 4, 2); ret(c, -6.5, 12, 13, 5, camisa[1], 1, 2); } if (astro) ret(c, -6, 13, 12, 9, "#6d5bd0", 4, 2); c.restore(); }
+  const orelhas = () => { elipse(c, -12, -91 + orelha, 7, 9, cor); elipse(c, -12, -90 + orelha, 2.5, 4, "#6d4430", 0); elipse(c, 12, -93, 7, 9, cor); elipse(c, 12, -92, 2.5, 4, "#6d4430", 0); };
+  orelhas();
   ret(c, -23, -92, 60, 44, cor, 20);
   elipse(c, 29, -63, 12, 10, "#0000001f", 0);
   elipse(c, 34, -72, 3.5, 4, TINTA, 0);
@@ -269,6 +280,8 @@ function capivara(c, x, y, o) {
   if (senta || piscando) risco(c, [1, -76, 13, -76]);
   else { elipse(c, 8, -76, 4, 5, TINTA, 0); elipse(c, 9.5, -78, 1.5, 1.5, "#fff", 0); }
   elipse(c, 7, -63, 5, 3, "#e8707877", 0);
+  if (CABELOS[o.cabelo]) { cabelo(c, o, "frente", vento); if (!FECHA.includes(o.chapeu)) orelhas(); }
+  if (camisa) { poli(c, [6, -48, -10, -53, -4, -38], camisa[1], 2.5); poli(c, [6, -48, 21, -53, 15, -38], camisa[1], 2.5); }
   if (o.roupa === "cachecol") { ret(c, -20, -54, 46, 12, "#d6452f", 6); ret(c, 12, -48, 11, 24, "#d6452f", 4); }
   if (o.roupa === "gravata") { poli(c, [6, -47, -7, -55, -7, -39], "#2d7dd2"); poli(c, [6, -47, 19, -55, 19, -39], "#2d7dd2"); elipse(c, 6, -47, 4, 4, "#1f5c9e"); }
   if (o.roupa === "colar") for (let i = 0; i < 6; i++) elipse(c, -18 + i * 8, -48 + Math.sin(i * .63) * 8, 5, 5, ["#ff8fbc", "#ffd23f", "#fff"][i % 3], 2);
@@ -280,6 +293,57 @@ function capivara(c, x, y, o) {
     c.translate(0, -19);
   }
   chapeu(c, o.chapeu, t);
+  c.restore();
+}
+function vestirShort(c, sh) {
+  if (!sh) return;
+  const cor = sh[2], est = sh[3];
+  c.save(); c.beginPath(); c.ellipse(-2, -38, 30, 29, 0, 0, Math.PI * 2); c.clip();
+  ret(c, -36, -25, 70, 24, cor, 0, 3);
+  if (est === "costura") { risco(c, [-2, -25, -2, -5], "#f2c879", 1.5); risco(c, [8, -24, 14, -17, 24, -17], "#f2c879", 1.5); elipse(c, -2, -21, 2, 2, "#f2c879", 1); }
+  if (est === "lateral") { risco(c, [18, -24, 12, -8], "#fff", 5); risco(c, [-22, -24, -16, -8], "#fff", 5); }
+  if (est === "vinco") { ret(c, -36, -25, 70, 5, "#8a5a33", 0, 2); ret(c, -6, -26, 9, 7, "#ffd23f", 1, 1.5); risco(c, [-2, -18, -2, -6], TINTA, 1.5); }
+  if (est === "bolso") { ret(c, 8, -20, 12, 9, "#b9955f", 2, 1.5); ret(c, -24, -20, 12, 9, "#b9955f", 2, 1.5); }
+  if (est === "flores") for (const [x, y] of [[-20, -17], [-6, -14], [8, -18], [20, -14]]) { for (let i = 0; i < 5; i++) elipse(c, x + Math.cos(i * 1.257) * 3, y + Math.sin(i * 1.257) * 3, 2.2, 2.2, "#fff", 0); elipse(c, x, y, 1.6, 1.6, "#ffd23f", 0); }
+  if (est === "xadrez") { for (let x = -28; x < 32; x += 9) risco(c, [x, -24, x, -6], "#7c3f17", 2); risco(c, [-32, -18, 30, -18], "#fff3d6", 2); risco(c, [-32, -12, 30, -12], "#fff3d6", 2); }
+  if (est === "ondas") for (const y of [-19, -12]) { c.beginPath(); c.moveTo(-32, y); for (let x = -32; x < 30; x += 12) c.quadraticCurveTo(x + 6, y - 6, x + 12, y); c.strokeStyle = "#2f8fd0"; c.lineWidth = 2.5; c.stroke(); }
+  if (est === "bolinhas") for (let i = 0; i < 9; i++) elipse(c, -24 + i * 6.2, i % 2 ? -12 : -19, 2.2, 2.2, "#fff", 0);
+  c.restore();
+  c.beginPath(); c.ellipse(-2, -38, 30, 29, 0, 0, Math.PI * 2); pinta(c, null);
+}
+/* estes chapéus tampam o alto da cabeça: o cabelo só aparece embaixo deles */
+const FECHA = ["palha", "bone", "cartola", "gorro", "pirata"];
+function cabelo(c, o, parte, vento) {
+  const m = CABELOS[o.cabelo];
+  if (!m || (o.cabelo === "cab_moicano" && FECHA.includes(o.chapeu))) return;
+  const cor = m[2], id = o.cabelo;
+  c.save();
+  if (o.roupa === "astronauta") { c.beginPath(); c.ellipse(7, -76, 43, 34, 0, 0, Math.PI * 2); c.clip(); }
+  else if (FECHA.includes(o.chapeu)) { c.beginPath(); c.rect(-80, -92, 160, 110); c.clip(); }
+  /* capa de cabelo no alto da cabeça; a franja são os pontos da borda de baixo */
+  const topo = (franja, alto = -105) => { c.beginPath(); c.moveTo(-26, -66); c.quadraticCurveTo(-32, alto, 4, alto); c.quadraticCurveTo(33, alto, 36, -82); for (let i = 0; i < franja.length; i += 2) c.lineTo(franja[i], franja[i + 1]); c.closePath(); pinta(c, cor); };
+  const brilhoC = () => { c.beginPath(); c.moveTo(-12, -96); c.quadraticCurveTo(0, -102, 14, -99); c.strokeStyle = "#ffffff66"; c.lineWidth = 3.5; c.lineCap = "round"; c.stroke(); };
+  if (parte === "tras") {
+    if (id === "cab_black") { c.beginPath(); for (let i = 0; i <= 13; i++) { const a = Math.PI * .85 + i / 13 * Math.PI * 1.25, x = 5 + Math.cos(a) * 38, y = -88 + Math.sin(a) * 31; c.moveTo(x + 10, y); c.arc(x, y, 10, 0, 7); } pinta(c, cor); elipse(c, 5, -86, 41, 34, cor, 0); }
+    if (id === "cab_moicano") poli(c, [-24, -80, -40, -96, -23, -100, -24, -119, -8, -108, 3, -128, 13, -109, 30, -119, 28, -88], cor);
+    if (id === "cab_longo") { c.beginPath(); c.moveTo(0, -100); c.quadraticCurveTo(-42, -104, -38, -60); c.quadraticCurveTo(-37, -34, -46 - vento, -14); c.quadraticCurveTo(-28 - vento, -8, -14, -20); c.quadraticCurveTo(-4, -40, 0, -60); c.closePath(); pinta(c, cor); risco(c, [-27, -60, -28 - vento * .6, -22], "#00000033", 2.5); }
+    if (id === "cab_rabo") { c.beginPath(); c.moveTo(-20, -96); c.quadraticCurveTo(-54, -108, -52 - vento, -70); c.quadraticCurveTo(-50 - vento, -50, -60 - vento, -42); c.quadraticCurveTo(-34 - vento, -40, -34, -66); c.quadraticCurveTo(-34, -82, -18, -84); c.closePath(); pinta(c, cor); }
+    if (id === "cab_chiquinha") for (const [x, l] of [[-24, -1], [30, 1]]) { c.beginPath(); c.moveTo(x, -92); c.quadraticCurveTo(x + l * 12, -124, x + l * 27 + vento * .5, -106); c.quadraticCurveTo(x + l * 34 + vento, -88, x + l * 24 + vento, -76); c.quadraticCurveTo(x + l * 18, -92, x, -84); c.closePath(); pinta(c, cor); }
+    if (id === "cab_cacheado") for (const [x, y] of [[-30, -56], [-33, -70], [-32, -84], [-24, -97], [-27, -46]]) elipse(c, x, y, 10, 10, cor);
+    if (id === "cab_chanel") { c.beginPath(); c.moveTo(0, -100); c.quadraticCurveTo(-40, -104, -37, -66); c.quadraticCurveTo(-37, -50, -31, -43); c.lineTo(-6, -46); c.lineTo(0, -70); c.closePath(); pinta(c, cor); }
+    if (id === "cab_coque") { elipse(c, -14, -112, 15, 14, cor); risco(c, [-22, -114, -14, -120, -7, -113], "#ffffff55", 3); }
+  } else {
+    if (id === "cab_curto") { topo([28, -88, 20, -84, 12, -89, 4, -84, -5, -88, -14, -78, -19, -64]); brilhoC(); }
+    if (id === "cab_topete") { topo([20, -88, -2, -88, -14, -80, -19, -64], -101); c.beginPath(); c.moveTo(-8, -90); c.quadraticCurveTo(-8, -122, 24, -120); c.quadraticCurveTo(48, -118, 45, -100); c.quadraticCurveTo(36, -108, 34, -88); c.closePath(); pinta(c, cor); risco(c, [4, -98, 12, -110, 27, -112], "#ffffff88", 3); }
+    if (id === "cab_black") { c.beginPath(); c.moveTo(-28, -72); c.quadraticCurveTo(-30, -104, 6, -104); c.quadraticCurveTo(36, -104, 37, -84); for (const x of [30, 18, 6, -6]) c.arc(x, -87, 6.5, 0, Math.PI); c.quadraticCurveTo(-16, -80, -20, -66); c.closePath(); pinta(c, cor, 0); for (const [x, y] of [[-12, -102], [4, -108], [20, -103], [-20, -88]]) { c.beginPath(); c.arc(x, y, 5, 3.4, 5.6); c.strokeStyle = "#ffffff3d"; c.lineWidth = 2.5; c.stroke(); } }
+    if (id === "cab_moicano") risco(c, [-18, -86, 2, -91, 24, -89], "#3a9a48", 6);
+    if (id === "cab_longo") { topo([18, -92, 0, -86, -12, -70, -20, -52]); brilhoC(); }
+    if (id === "cab_rabo") { topo([22, -90, 6, -88, -12, -80, -20, -62]); brilhoC(); ret(c, -29, -97, 9, 13, "#4bb3d6", 4, 2.5); }
+    if (id === "cab_chiquinha") { topo([28, -84, 16, -86, 6, -91, -4, -85, -16, -78, -20, -62]); brilhoC(); for (const x of [-24, 30]) elipse(c, x, -91, 5, 5, "#ffd23f", 2.5); }
+    if (id === "cab_cacheado") { topo([-4, -88, -18, -70]); for (const [x, y] of [[-18, -86], [-8, -96], [4, -100], [17, -98], [29, -90], [18, -88], [5, -89]]) { elipse(c, x, y, 9, 8.5, cor, 2.5); c.beginPath(); c.arc(x, y, 4, 2.6, 5.6); c.strokeStyle = "#ffffff4d"; c.lineWidth = 2; c.stroke(); } }
+    if (id === "cab_chanel") { topo([36, -83, -9, -83, -11, -52, -26, -48]); brilhoC(); risco(c, [4, -84, 4, -90], "#00000040", 2); risco(c, [18, -84, 18, -91], "#00000040", 2); }
+    if (id === "cab_coque") { topo([24, -91, 0, -90, -14, -80, -20, -64], -102); brilhoC(); }
+  }
   c.restore();
 }
 /* retrato em canvas pequeno: encolhe quando o traje do dev não caberia */
@@ -298,6 +362,14 @@ function roupa(c, id) {
     c.save(); torso(); c.clip(); ret(c, -35, -70, 70, 65, "#f4f6fa", 0, 0); ret(c, -35, -22, 70, 6, "#ff9f45", 0, 0); c.restore(); torso(); pinta(c, null);
     ret(c, -20, -42, 26, 17, "#39406b", 4, 2);
     for (const [i, q] of ["#ff5d6c", "#ffd23f", "#6fe3a1"].entries()) elipse(c, -14 + i * 7, -34, 2.6, 2.6, q, 1);
+  }
+  if (CAMISAS[id]) {
+    const [cor, gola] = CAMISAS[id];
+    c.save(); torso(); c.clip(); ret(c, -35, -70, 70, 52, cor, 0, 2.5);
+    ret(c, 1, -52, 10, 33, gola, 0, 1.5);
+    for (const y of [-37, -29.5, -22]) elipse(c, 6, y, 1.8, 1.8, TINTA, 0);
+    ret(c, -20, -42, 13, 12, null, 2, 2); risco(c, [-20, -38, -7, -38], TINTA, 1.5);
+    c.restore(); torso(); pinta(c, null);
   }
   if (id === "boia") { ret(c, -38, -34, 72, 17, "#ffd23f", 9); for (const x of [-22, 2]) ret(c, x, -34, 9, 17, "#e63946", 0, 2); }
 }
@@ -356,7 +428,7 @@ const SALAS = {
   praca: { nome: "Centro", desc: "O coração da ilha. Daqui saem os caminhos para a loja, o café e o fliperama.", mapa: [270, 576], topo: 500, musica: [523, 659, 784, 659, 587, 698, 880, 698],
     portas: [porta(110, 520, "loja", "Loja"), porta(300, 500, "arcade", "Fliperama"), porta(490, 520, "cafe", "Café"), porta(70, 800, "praia", "Praia"), porta(530, 800, "pier", "Porto"), porta(300, 930, "morro", "Morro Gelado")], objetos: [],
     fundo(t) { ceu("#8fd0f0", "#e8f8ff"); nuvens(t); chao(430, "#9fd47a"); elipse(tela, 300, 720, 250, 160, "#ecd3a0"); peca("praca", "casaLoja", [95, 470, 170, 210], () => { casa(20, 470, 150, 140, "#f4a261", "#a63d52", "ROUPAS"); }); peca("praca", "casaFliper", [300, 440, 170, 230], () => { casa(225, 440, 150, 160, "#b69bd6", "#4d3b7a", "FLIPER"); }); peca("praca", "casaCafe", [505, 470, 170, 210], () => { casa(430, 470, 150, 140, "#8ecae6", "#2a6f97", "CAFÉ"); }); peca("praca", "fonte", [300, 732, 152, 130], () => { elipse(tela, 300, 700, 76, 32, "#c9d3da", 4); elipse(tela, 300, 692, 58, 22, "#4bb3d6"); ret(tela, 290, 640, 20, 52, "#c9d3da", 6); for (const l of [-1, 1]) { tela.beginPath(); tela.moveTo(300, 638); tela.quadraticCurveTo(300 + l * 34, 610 + Math.sin(t * 6) * 4, 300 + l * 40, 682); tela.strokeStyle = "#2f9fd0"; tela.lineWidth = 4; tela.stroke(); } }); tufos("#3f7d3a", 60, 650, 540, 660, 120, 900, 480, 920); } },
-  loja: { nome: "Loja de Roupas", desc: "Chapéus, roupas e cores de pelo. A vitrine muda todo dia.", mapa: [135, 389], topo: 560, musica: [587, 740, 880, 740, 659, 784, 988, 784],
+  loja: { nome: "Loja de Roupas", desc: "Cabelos, camisas, shorts, chapéus e cores de pelo. A vitrine muda todo dia.", mapa: [135, 389], topo: 560, musica: [587, 740, 880, 740, 659, 784, 988, 784],
     portas: [porta(90, 900, "praca", "Sair")], objetos: [{ x: 300, y: 560, nome: "Ver vitrine", acao: () => abrirLoja() }],
     fundo(t) { ret(tela, 0, 0, L, A, "#cfe8dc", 0, 0); for (let x = 30; x < L; x += 60) risco(tela, [x, 0, x, 520], "#b3d8c8", 14); chao(520, "#dcb48a"); for (let y = 600; y < A; y += 90) risco(tela, [0, y, L, y], "#b98d63", 3); peca("loja", "letreiro", [300, 130, 240, 60], () => { ret(tela, 180, 70, 240, 60, "#fbf7ee", 8, 4); texto(tela, "roupas da Dona Jaca", 300, 100, 28); }); peca("loja", "varal", [300, 415, 520, 190], () => { risco(tela, [40, 230, 560, 230], TINTA, 6); const dia = vitrine(); dia.slice(0, 4).forEach((it, i) => { const x = 0; tela.save(); tela.translate(90 + i * 140, 230); tela.rotate(Math.sin(t * 1.4 + i) * .06); tela.translate(0, -230); risco(tela, [x, 230, x, 255]); elipse(tela, x, 330, 58, 78, "#fbf7ee"); capivara(tela, x, 385, { [it.tipo]: it.id, cor: it.tipo === "cor" ? it.id : "nuvem", t: t + i * 1.3 }); tela.restore(); }); }); peca("loja", "caixa", [300, 540, 220, 100], () => { ret(tela, 190, 440, 220, 100, "#e76f51", 10, 4); texto(tela, "caixa", 300, 478, 30, "#fff"); }); } },
   cafe: { nome: "Café Cochilo", desc: "Cheiro de bolo de milho e uma mesa com o jogo da memória.", mapa: [120, 757], topo: 560, musica: [440, 554, 659, 554, 494, 622, 740, 622],
@@ -482,7 +554,7 @@ function pontoLivre(sala, eu2) {
 function novaVisita(sala, dentro) {
   const alvo = pontoLivre(sala);
   const s = SALAS[sala], p = sorteia(s.portas), usados = visitas.map(v => v.nome), x = dentro ? alvo.x : p.x, y = dentro ? alvo.y : p.y + 30;
-  return bicho({ nome: sorteia(NOMES.filter(n => !usados.includes(n))), cor: sorteia(Object.keys(CORES)), chapeu: sorteia(["", ...Object.keys(CHAPEUS)]), roupa: sorteia(["", ...Object.keys(ROUPAS)]), x, y, tx: alvo.x, ty: alvo.y, saiEm: agora + rand(18, 50), frases: PAPOS });
+  return bicho({ nome: sorteia(NOMES.filter(n => !usados.includes(n))), cor: sorteia(Object.keys(CORES)), chapeu: sorteia(["", ...Object.keys(CHAPEUS)]), roupa: sorteia(["", ...Object.keys(ROUPAS)]), short: sorteia(["", ...Object.keys(SHORTS)]), cabelo: sorteia(["", ...Object.keys(CABELOS)]), x, y, tx: alvo.x, ty: alvo.y, saiEm: agora + rand(18, 50), frases: PAPOS });
 }
 const gente = () => [...NPCS[eu.sala], ...visitas];
 const pular = p => { p.puloEm = agora; };
@@ -506,7 +578,7 @@ const amigosAqui = () => [...amigos.values()].filter(a => a.sala === eu.sala);
 const avisarRede = (tipo, dados) => { meus[tipo] = { i: meus[tipo].i + 1, ...dados }; sincronizar(); };
 function sincronizar() {
   if (!rede || !entrou) return;
-  const n = Math.round, j = { n: eu.nome, s: eu.sala, x: n(jogador.x), y: n(jogador.y), tx: n(jogador.tx), ty: n(jogador.ty), l: jogador.lado, c: eu.cor, h: eu.chapeu, r: eu.roupa, rec: eu.rec, p: partida, ...meus };
+  const n = Math.round, j = { n: eu.nome, s: eu.sala, x: n(jogador.x), y: n(jogador.y), tx: n(jogador.tx), ty: n(jogador.ty), l: jogador.lado, c: eu.cor, h: eu.chapeu, k: eu.cabelo, q: eu.short, r: eu.roupa, rec: eu.rec, p: partida, ...meus };
   const txt = JSON.stringify(j);
   if (txt === ultimoEnvio) return;
   ultimoEnvio = txt;
@@ -524,7 +596,7 @@ function lerAmigo(j, ehDev) {
   const x = num(j.x, 0, L, 300), y = num(j.y, 0, A, 780), o = v => v && typeof v === "object" ? v : {};
   return {
     nome: frase(j.n, 14) || "Capi", sala: j.s, x, y, tx: num(j.tx, 0, L, x), ty: num(j.ty, 0, A, y), lado: j.l === -1 ? -1 : 1,
-    cor: tem(CORES, j.c) ? j.c : "caramelo", chapeu: veste(CHAPEUS, j.h, "chapeu"), roupa: veste(ROUPAS, j.r, "roupa"),
+    cor: tem(CORES, j.c) ? j.c : "caramelo", chapeu: veste(CHAPEUS, j.h, "chapeu"), roupa: veste(ROUPAS, j.r, "roupa"), short: veste(SHORTS, j.q, "short"), cabelo: veste(CABELOS, j.k, "cabelo"),
     rec: { frutas: num(o(j.rec).frutas, 0, 9999, 0), minhoca: num(o(j.rec).minhoca, 0, 9999, 0) },
     partida: tem(JOGOS, o(j.p).id) ? { id: j.p.id, pontos: num(j.p.pontos, 0, 9999, 0) } : null,
     f: { i: o(j.f).i, t: frase(o(j.f).t, 60) },
@@ -546,7 +618,7 @@ function atualizarAmigos(lista) {
     a.ultimo = p.presence;
     const pulou = novo || a.sala !== d.sala || Math.hypot(a.x - d.x, a.y - d.y) > 160;
     if (pulou) { a.x = d.x; a.y = d.y; a.lado = d.lado; }
-    Object.assign(a, { nome: d.nome, sala: d.sala, tx: d.tx, ty: d.ty, cor: d.cor, chapeu: d.chapeu, roupa: d.roupa, rec: d.rec, partida: d.partida });
+    Object.assign(a, { nome: d.nome, sala: d.sala, tx: d.tx, ty: d.ty, cor: d.cor, chapeu: d.chapeu, roupa: d.roupa, short: d.short, cabelo: d.cabelo, rec: d.rec, partida: d.partida });
     const mudou = k => { const m = a.visto[k] !== d[k].i; a.visto[k] = d[k].i; return m && a.sala === eu.sala && !aberta("mapa"); };
     if (mudou("f") && d.f.t) { falar(a, d.f.t); bip([740]); }
     if (mudou("g")) { if (d.g.e) emocionar(a, d.g.e, d.g.e === "emoji" ? d.g.ic : ""); else a.emote = ""; }
@@ -589,14 +661,14 @@ $("bAmigos").onclick = () => {
   const c = abrirJanela("Amigos online");
   let antes = "";
   const monta = () => {
-    const chave = situacao + [...amigos].map(([id, a]) => [id, a.nome, a.sala, a.partida?.id, a.cor, a.chapeu, a.roupa]).join("|");
+    const chave = situacao + [...amigos].map(([id, a]) => [id, a.nome, a.sala, a.partida?.id, a.cor, a.chapeu, a.roupa, a.short, a.cabelo]).join("|");
     if (chave === antes) return;
     antes = chave;
     c.replaceChildren();
     c.append(el("p", { online: amigos.size ? "Vocês estão na mesma ilha!" : "Conectado. Ninguém mais por aqui ainda.", conectando: "Conectando…", indisponivel: "O modo online não está disponível aqui. Abra o jogo pelo link do Claude, com sua conta. Você pode jogar sozinho normalmente." }[situacao]));
     for (const a of amigos.values()) {
       const li = el("div", null, { className: "amigo" }), cv2 = el("canvas", null, { width: 112, height: 124 }), g = cv2.getContext("2d"), info = el("div");
-      g.scale(.8, .8); retrato(g, 66, 142, { cor: a.cor, chapeu: a.chapeu, roupa: a.roupa });
+      g.scale(.8, .8); retrato(g, 66, 142, { cor: a.cor, chapeu: a.chapeu, roupa: a.roupa, short: a.short, cabelo: a.cabelo });
       info.append(el("h3", a.nome), el("span", a.partida ? `jogando ${JOGOS[a.partida.id]}` : SALAS[a.sala].nome));
       li.append(cv2, info, el("button", a.sala === eu.sala ? "Está aqui" : "Ir até", { className: "forte", disabled: a.sala === eu.sala, onclick: () => { const s = a.sala; fecharJanela(); viajar(s); } }));
       c.append(li);
@@ -742,7 +814,7 @@ function responder(msg) {
   else if (/nome|quem/.test(m)) r = `Eu sou ${n.nome}!`;
   else if (/semente|moeda|dinheiro/.test(m)) r = "Jogue e cumpra missões. O saldo aparece na loja.";
   else if (/peixe|pesca/.test(m)) r = "A pescaria fica no porto.";
-  else if (/loja|chapeu|roupa/.test(m)) r = "A loja de roupas fica no centro.";
+  else if (/loja|chapeu|roupa|camisa|short|cabelo/.test(m)) r = "A loja de roupas fica no centro.";
   else if (/jogo|fliper|arcade/.test(m)) r = "O fliperama fica no centro!";
   else if (/danc/.test(m)) { r = "Adoro dançar!"; emocionar(n, "danca"); }
   const sala = eu.sala;
@@ -783,6 +855,7 @@ $("bJornal").onclick = () => {
   const noticia = (t, txt) => { const d = el("div", null, { className: "noticia" }); d.append(el("h3", t), el("p", txt)); c.append(d); };
   if (mundo.jornal.t || mundo.jornal.txt) noticia(mundo.jornal.t || "Aviso", mundo.jornal.txt);
   noticia("Vitrine de hoje", vitrine().map(i => i.nome).join(", ") + ".");
+  noticia("Moda nova na ilha", "Chegaram cabelos, camisas sociais e shorts! Combine tudo do seu jeito.");
   noticia("Neve no Morro Gelado", "Os bonecos voltaram. Quem acerta mais bolas de neve?");
   noticia("Ilha cheia", "Agora dá para jogar com amigos! Toque nas duas cabecinhas no alto da tela.");
   c.append(el("button", mudo ? "Ligar o som" : "Desligar o som", { onclick: e => { mudo = !mudo; e.target.textContent = mudo ? "Ligar o som" : "Desligar o som"; } }));
@@ -790,7 +863,7 @@ $("bJornal").onclick = () => {
 
 /* ---------- loja: vitrine sorteada pela data ---------- */
 const itensDe = (tipo, lista) => Object.entries(lista).map(([id, v]) => ({ tipo, id, preco: v[1], nome: tipo === "cor" ? "Pelo " + v[2].toLowerCase() : v[0] }));
-const TODOS = [...itensDe("chapeu", CHAPEUS), ...itensDe("roupa", ROUPAS), ...itensDe("cor", CORES).filter(i => i.preco)];
+const TODOS = [...itensDe("chapeu", CHAPEUS), ...itensDe("cabelo", CABELOS), ...itensDe("roupa", ROUPAS), ...itensDe("short", SHORTS), ...itensDe("cor", CORES).filter(i => i.preco)];
 const hoje = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 let cacheVitrine = { dia: 0, itens: [] };
 const precoDe = it => Math.round(it.preco * mundo.preco / 100);
@@ -802,11 +875,12 @@ function vitrine() {
     const prox = () => (s = (s * 48271) % 2147483647) / 2147483647;
     for (let i = 0; i < 5; i++) prox();
     const tira = (tipo, n) => { const v = TODOS.filter(i => i.tipo === tipo); return Array.from({ length: n }, () => v.splice(Math.floor(prox() * v.length), 1)[0]); };
-    cacheVitrine = { dia, itens: [...tira("chapeu", 3), ...tira("roupa", 3), ...tira("cor", 2)] };
+    cacheVitrine = { dia, itens: [...tira("cabelo", 2), ...tira("roupa", 4), ...tira("short", 2), ...tira("chapeu", 2), ...tira("cor", 2)] };
   }
   return cacheVitrine.itens;
 }
-function abrirLoja(aba = "hoje") {
+const TIPOS = { "": "Tudo", cabelo: "Cabelo", roupa: "Roupa", short: "Short", chapeu: "Chapéu", cor: "Pelo" };
+function abrirLoja(aba = "hoje", tipo = "") {
   const c = abrirJanela(aba === "hoje" ? "Vitrine de hoje" : "Meu armário");
   const saldo = el("div", null, { className: "saldo" }), ic = el("canvas", null, { width: 56, height: 56 }), g0 = ic.getContext("2d");
   figura(g0, "semente", 28, 28, 1.6);
@@ -815,17 +889,22 @@ function abrirLoja(aba = "hoje") {
   abas.append(el("button", "Hoje", { className: aba === "hoje" ? "forte" : "", onclick: () => abrirLoja("hoje") }), el("button", "Meu armário", { className: aba === "armario" ? "forte" : "", onclick: () => abrirLoja("armario") }));
   const d = new Date(), horas = Math.ceil((new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d) / 36e5);
   c.append(saldo, abas, el("p", aba === "hoje" ? (mundo.vitrine.length ? "Vitrine especial!" : `Muda em ${horas} h.`) : "Toque para vestir."));
-  const itens = aba === "hoje" ? vitrine() : [{ tipo: "chapeu", id: "", nome: "Sem chapéu" }, { tipo: "roupa", id: "", nome: "Sem roupa" }, { tipo: "cor", id: "caramelo", nome: "Pelo caramelo" }, ...(dono ? [{ tipo: "roupa", id: "astronauta", nome: "Traje de astronauta (dev)" }, { tipo: "chapeu", id: "coroadev", nome: "Coroa de diamantes (dev)" }] : []), ...TODOS.filter(i => eu.donos.includes(i.id))];
+  const filtros = el("div", null, { className: "abas" });
+  for (const [k, n] of Object.entries(TIPOS)) { const b = el("button", n, { className: "filtro" + (k === tipo ? " forte" : ""), onclick: () => abrirLoja(aba, k) }); b.setAttribute("aria-pressed", k === tipo); filtros.append(b); }
+  c.append(filtros);
+  const todos = aba === "hoje" ? vitrine() : [{ tipo: "chapeu", id: "", nome: "Sem chapéu" }, { tipo: "cabelo", id: "", nome: "Sem cabelo" }, { tipo: "roupa", id: "", nome: "Sem camisa" }, { tipo: "short", id: "", nome: "Sem short" }, { tipo: "cor", id: "caramelo", nome: "Pelo caramelo" }, ...(dono ? [{ tipo: "roupa", id: "astronauta", nome: "Traje de astronauta (dev)" }, { tipo: "chapeu", id: "coroadev", nome: "Coroa de diamantes (dev)" }] : []), ...TODOS.filter(i => eu.donos.includes(i.id))];
+  const itens = todos.filter(i => !tipo || i.tipo === tipo);
+  if (!itens.length) c.append(el("p", "Nada deste tipo hoje. Volte amanhã!"));
   const g = el("div", null, { className: "grade" }), vitrines = [];
   for (const it of itens) {
     const dono = it.id === "" || it.id in EXCLUSIVO || eu.donos.includes(it.id), usando = eu[it.tipo] === it.id;
     const caixa = el("div", null, { className: "item" }), mini = el("canvas", null, { width: 168, height: 168 }), m = mini.getContext("2d");
-    const look = { cor: eu.cor, chapeu: eu.chapeu, roupa: eu.roupa, [it.tipo]: it.id }, atraso = vitrines.length * .6;
+    const look = { cor: eu.cor, chapeu: eu.chapeu, roupa: eu.roupa, short: eu.short, cabelo: eu.cabelo, [it.tipo]: it.id }, atraso = vitrines.length * .6;
     m.scale(1.15, 1.15);
     vitrines.push(t => { m.clearRect(0, 0, 150, 150); retrato(m, 68, 140, { ...look, t: t + atraso, emote: usando ? "aceno" : "" }); });
     caixa.append(mini, el("span", it.nome), el("button", usando ? "Usando" : dono ? "Vestir" : `${precoDe(it)}`, { disabled: usando || (!dono && eu.moedas < precoDe(it)), className: dono ? "" : "forte", onclick: () => {
       if (!dono) { eu.moedas -= precoDe(it); eu.donos.push(it.id); bip([659, 988]); }
-      eu[it.tipo] = it.id; salvar(); checarMissoes(); abrirLoja(aba);
+      eu[it.tipo] = it.id; salvar(); checarMissoes(); const rolagem = $("janela").firstElementChild, y = rolagem.scrollTop; abrirLoja(aba, tipo); rolagem.scrollTop = y;
     } }));
     g.append(caixa);
   }
@@ -860,7 +939,7 @@ function jogoFrutas() {
     for (let n = 0; n < 3; n++) { const nx = (now / 60 + n * 170) % 520 - 60; elipse(g, nx, 80 + n * 60, 34, 13, "#fff", 0); elipse(g, nx + 18, 70 + n * 60, 20, 14, "#fff", 0); }
     for (const i of itens) { g.save(); g.translate(i.x, i.y); g.rotate(calmo ? 0 : i.y * .012 * (i.x > 200 ? 1 : -1)); figura(g, i.f, 0, 0, 1.2); g.restore(); }
     const corre = Math.abs(x - ultX) > .6; if (corre) lado = x > ultX ? 1 : -1; ultX = x;
-    capivara(g, x, 425, { cor: eu.cor, chapeu: eu.chapeu, roupa: eu.roupa, t: now / 1000, andando: corre, lado });
+    capivara(g, x, 425, { cor: eu.cor, chapeu: eu.chapeu, roupa: eu.roupa, short: eu.short, cabelo: eu.cabelo, t: now / 1000, andando: corre, lado });
     pts.desenha(g, dt); if (resta > 0) marcar("frutas", pontos); rivais(g, "frutas", 14, 50);
     texto(g, `frutas: ${pontos}`, 14, 24, 26, TINTA, "left"); texto(g, `${Math.max(0, Math.ceil(resta))}s`, 386, 24, 26, TINTA, "right");
     if (resta > 0) id = requestAnimationFrame(quadro);
@@ -924,7 +1003,7 @@ function jogoPesca() {
     for (let i = 0; i < 3; i++) { const fx1 = 200 + Math.sin(t * (.5 + i * .2) + i * 2) * 150, ld = Math.cos(t * (.5 + i * .2) + i * 2) > 0 ? 1 : -1; elipse(g, fx1, 145 + i * 18, 18, 6, "#1d6d8c77", 0); poli(g, [fx1 - 14 * ld, 145 + i * 18, fx1 - 28 * ld, 138 + i * 18, fx1 - 28 * ld, 152 + i * 18], "#1d6d8c77", 0); }
     ret(g, -10, 96, 96, 22, "#bd8a58", 4);
     g.save(); g.translate(44, 97); g.scale(.68, .68);
-    capivara(g, 0, 0, { cor: eu.cor, chapeu: eu.chapeu, roupa: eu.roupa, t, alt: t - salto < .5 ? Math.sin((t - salto) * 6.28) * 14 : 0 });
+    capivara(g, 0, 0, { cor: eu.cor, chapeu: eu.chapeu, roupa: eu.roupa, short: eu.short, cabelo: eu.cabelo, t, alt: t - salto < .5 ? Math.sin((t - salto) * 6.28) * 14 : 0 });
     g.restore();
     risco(g, [58, 72, 150, 18], "#7a4f35", 5);
     if (fase !== "parado") {
@@ -1016,7 +1095,7 @@ function desenharMapa() {
     const w = c.measureText(s.nome).width + 18;
     ret(c, x - w / 2, y + 54, w, 42, id === escolhido ? "#ffd35c" : "#fbf7ee", 9);
     texto(c, s.nome, x, y + 76, 38);
-    [...amigos.values()].filter(a => a.sala === id).slice(0, 4).forEach((a, i) => { c.save(); c.translate(x - 58 + i * 38, y + 52); c.scale(.55, .55); capivara(c, 0, 0, { cor: a.cor, chapeu: a.chapeu, roupa: a.roupa, t: agora + i, emote: "aceno" }); c.restore(); });
+    [...amigos.values()].filter(a => a.sala === id).slice(0, 4).forEach((a, i) => { c.save(); c.translate(x - 58 + i * 38, y + 52); c.scale(.55, .55); capivara(c, 0, 0, { cor: a.cor, chapeu: a.chapeu, roupa: a.roupa, short: a.short, cabelo: a.cabelo, t: agora + i, emote: "aceno" }); c.restore(); });
     if (id === eu.sala) { const o = -Math.abs(Math.sin(agora * 4)) * 14; poli(c, [x, y - 52 + o, x - 22, y - 96 + o, x + 22, y - 96 + o], "#d6452f", 4); }
   }
 }
@@ -1385,7 +1464,7 @@ function quadro(now) {
     p.t += dt;
     if (p.emote && agora > p.emoteAte) p.emote = "";
     const meu = p.jogador;
-    capivara(tela, p.x, p.y, meu ? Object.assign({}, p, { cor: eu.cor, chapeu: eu.chapeu, roupa: eu.roupa }) : p);
+    capivara(tela, p.x, p.y, meu ? Object.assign({}, p, { cor: eu.cor, chapeu: eu.chapeu, roupa: eu.roupa, short: eu.short, cabelo: eu.cabelo }) : p);
     const nome = meu ? eu.nome || "Você" : p.nome;
     tela.lineJoin = "round"; tela.strokeStyle = TINTA; tela.lineWidth = 5; tela.font = '22px "Patrick Hand", "Comic Sans MS", cursive'; tela.textAlign = "center"; tela.textBaseline = "middle";
     tela.strokeText(nome, p.x, p.y + 22); texto(tela, nome, p.x, p.y + 22, 22, meu ? "#ffd35c" : p.amigo ? "#8fe0ff" : "#fff");
@@ -1404,7 +1483,7 @@ function quadro(now) {
 
 /* ---------- início ---------- */
 $("nome").value = eu.nome;
-const capa = () => { const c = $("capaCapi").getContext("2d"); c.clearRect(0, 0, 320, 300); c.save(); c.scale(2, 2); retrato(c, 76, 140, { t: agora, emote: agora % 5 > 3 ? "aceno" : "", cor: eu.cor, chapeu: eu.chapeu || "laranja", roupa: eu.roupa }); c.restore(); };
+const capa = () => { const c = $("capaCapi").getContext("2d"); c.clearRect(0, 0, 320, 300); c.save(); c.scale(2, 2); retrato(c, 76, 140, { t: agora, emote: agora % 5 > 3 ? "aceno" : "", cor: eu.cor, chapeu: eu.chapeu || "laranja", roupa: eu.roupa, short: eu.short, cabelo: eu.cabelo }); c.restore(); };
 capa();
 $("formInicio").addEventListener("submit", e => {
   e.preventDefault();
