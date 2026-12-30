@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ilha Capivara</title>
-<meta name="claude:search" content="Jogo original em português de um mundo social com capivaras, no gênero de ilhas virtuais com minijogos, feito para celular. Você explora a ilha pelo mapa, conversa, joga no fliperama, pesca, atira bolas de neve, lê o jornal e compra roupas numa loja que muda todo dia. Multijogador: amigos com a página aberta aparecem na ilha ao vivo. Visual desenhado à mão com traço de tinta.">
+<meta name="claude:search" content="Jogo original em português de um mundo social com capivaras, no gênero de ilhas virtuais com minijogos, feito para celular. Você explora a ilha pelo mapa, conversa, joga no fliperama, pesca, atira bolas de neve, lê o jornal e compra roupas numa loja que muda todo dia. Cada jogador entra com nome e senha. Multijogador: amigos com a página aberta aparecem na ilha ao vivo. Visual desenhado à mão com traço de tinta.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
 <style>
   :root{--tinta:#23201d;--papel:#fbf7ee;--sol:#ffd35c;--torto:255px 18px 225px 18px/18px 225px 18px 255px}
@@ -64,7 +64,9 @@
   h2{font-size:30px;font-weight:400;line-height:1.05}
   h3{font-size:22px;font-weight:400}
   .corpo{display:flex;flex-direction:column;gap:10px}
-  #nome{font:inherit;text-align:center;border:0;border-bottom:3px solid var(--tinta);background:none;padding:6px;font-size:24px}
+  #campos[hidden],#ola[hidden],#bTrocar[hidden]{display:none}
+  #avisoConta:empty{display:none}
+  #nome,#senha{font:inherit;text-align:center;border:0;border-bottom:3px solid var(--tinta);background:none;padding:6px;font-size:24px}
   .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}
   .item{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid var(--tinta);border-radius:14px;padding:6px;background:#fff;font-size:16px;line-height:1.1;justify-content:space-between}
   .item canvas{width:84px;height:84px}
@@ -149,9 +151,16 @@
   <div class="tela aberta" id="inicio"><form class="folha" id="formInicio">
     <h1>Ilha Capivara</h1>
     <canvas id="capaCapi" width="320" height="300" style="width:160px;align-self:center"></canvas>
-    <input id="nome" maxlength="14" placeholder="nome da sua capivara" aria-label="Nome da sua capivara" autocomplete="off">
+    <h2 id="ola" hidden></h2>
+    <div class="corpo" id="campos">
+      <div class="abas"><button type="button" id="abaCriar">Criar conta</button><button type="button" id="abaEntrar">Já tenho conta</button></div>
+      <input id="nome" maxlength="14" placeholder="nome da sua capivara" aria-label="Nome da sua capivara" autocomplete="username" autocapitalize="off">
+      <input id="senha" type="password" maxlength="40" placeholder="senha" aria-label="Senha" autocomplete="new-password">
+    </div>
+    <p id="avisoConta" role="status"></p>
     <p>Toque no chão para andar. O mapa leva a qualquer lugar.</p>
-    <button class="forte">Entrar na ilha</button>
+    <button class="forte" id="bEntrar">Entrar na ilha</button>
+    <button type="button" id="bTrocar" hidden>Entrar com outra conta</button>
   </form></div>
 </div>
 <script>
@@ -167,9 +176,25 @@ const el = (tag, txt, props) => { const e = document.createElement(tag); if (txt
 
 /* ---------- estado salvo (mesma chave da primeira versão) ---------- */
 const CHAVE = "ilha-capivara-v1";
-let eu = { nome: "", moedas: 30, cor: "caramelo", chapeu: "", roupa: "", short: "", cabelo: "", donos: ["caramelo"], conchas: 0, peixes: 0, frutas: 0, memorias: 0, bolas: 0, rec: { frutas: 0, minhoca: 0 }, feitas: [], sala: "praca" };
-try { Object.assign(eu, JSON.parse(localStorage.getItem(CHAVE) || "{}")); } catch (e) {}
-const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(eu)); } catch (e) {} };
+const CONTAS = "ilha-capivara-contas-v1";
+const NOVO = () => ({ nome: "", moedas: 30, cor: "caramelo", chapeu: "", roupa: "", short: "", cabelo: "", donos: ["caramelo"], conchas: 0, peixes: 0, frutas: 0, memorias: 0, bolas: 0, rec: { frutas: 0, minhoca: 0 }, feitas: [], sala: "praca" });
+/* contas guardadas neste aparelho; a senha fica embaralhada */
+let cofre = { atual: "", contas: {} };
+try { const d = JSON.parse(localStorage.getItem(CONTAS)); if (d?.contas) cofre = d; } catch (e) {}
+const temConta = id => Object.hasOwn(cofre.contas, id);
+let eu = NOVO();
+try { Object.assign(eu, temConta(cofre.atual) ? cofre.contas[cofre.atual].eu : JSON.parse(localStorage.getItem(CHAVE) || "{}")); } catch (e) {}
+function gravarContas(muda) {
+  /* relê antes de gravar para não apagar o que outra aba salvou */
+  try { const d = JSON.parse(localStorage.getItem(CONTAS)); if (d?.contas) cofre.contas = { ...cofre.contas, ...d.contas }; } catch (e) {}
+  muda?.();
+  try { localStorage.setItem(CONTAS, JSON.stringify(cofre)); return true; } catch (e) { return false; }
+}
+const salvar = () => {
+  const id = cofre.atual;
+  if (temConta(id)) gravarContas(() => { cofre.contas[id].eu = eu; });
+  else try { localStorage.setItem(CHAVE, JSON.stringify(eu)); } catch (e) {}
+};
 
 const CORES = { caramelo: ["#b9824f", 0, "Caramelo"], chocolate: ["#7a4f35", 40, "Chocolate"], mel: ["#dca85a", 40, "Mel"], nuvem: ["#cfd6dc", 80, "Nuvem"], morango: ["#e58a97", 100, "Morango"], menta: ["#79c4a4", 100, "Menta"], anil: ["#7f97d8", 120, "Anil"], uva: ["#a584c9", 120, "Uva"], carvao: ["#55565e", 140, "Carvão"] };
 const CHAPEUS = { laranja: ["Laranja na cabeça", 25], palha: ["Chapéu de palha", 50], bone: ["Boné", 50], laco: ["Laço", 40], flor: ["Flor", 30], cartola: ["Cartola", 120], mergulho: ["Máscara de mergulho", 90], coroa: ["Coroa", 250], gorro: ["Gorro de lã", 60], pirata: ["Chapéu de pirata", 110], festa: ["Chapéu de festa", 35], fone: ["Fone de ouvido", 75] };
@@ -859,6 +884,7 @@ $("bJornal").onclick = () => {
   noticia("Neve no Morro Gelado", "Os bonecos voltaram. Quem acerta mais bolas de neve?");
   noticia("Ilha cheia", "Agora dá para jogar com amigos! Toque nas duas cabecinhas no alto da tela.");
   c.append(el("button", mudo ? "Ligar o som" : "Desligar o som", { onclick: e => { mudo = !mudo; e.target.textContent = mudo ? "Ligar o som" : "Desligar o som"; } }));
+  c.append(el("button", "Sair da conta", { onclick: sairDaConta }));
 };
 
 /* ---------- loja: vitrine sorteada pela data ---------- */
@@ -1482,19 +1508,79 @@ function quadro(now) {
 }
 
 /* ---------- início ---------- */
-$("nome").value = eu.nome;
 const capa = () => { const c = $("capaCapi").getContext("2d"); c.clearRect(0, 0, 320, 300); c.save(); c.scale(2, 2); retrato(c, 76, 140, { t: agora, emote: agora % 5 > 3 ? "aceno" : "", cor: eu.cor, chapeu: eu.chapeu || "laranja", roupa: eu.roupa, short: eu.short, cabelo: eu.cabelo }); c.restore(); };
 capa();
-$("formInicio").addEventListener("submit", e => {
-  e.preventDefault();
-  eu.nome = $("nome").value.trim() || "Capi"; salvar();
+/* ---------- conta: nome e senha ---------- */
+let criando = !Object.keys(cofre.contas).length;
+const idDe = n => "@" + n.normalize("NFC").toLowerCase();
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+async function embaralhar(senha, sal) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(senha), "PBKDF2", false, ["deriveBits"]);
+  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(sal), iterations: 150000 }, k, 256));
+}
+const avisoConta = t => { $("avisoConta").textContent = t; };
+function aba(v) {
+  criando = v; avisoConta("");
+  $("abaCriar").className = v ? "forte" : ""; $("abaEntrar").className = v ? "" : "forte";
+  $("abaCriar").setAttribute("aria-pressed", v); $("abaEntrar").setAttribute("aria-pressed", !v);
+  $("senha").autocomplete = v ? "new-password" : "current-password";
+  $("bEntrar").textContent = v ? "Criar conta e entrar" : "Entrar na ilha";
+}
+/* quem já entrou neste aparelho só toca em "Entrar na ilha" */
+function telaInicio() {
+  const dentro = temConta(cofre.atual);
+  $("campos").hidden = dentro; $("ola").hidden = $("bTrocar").hidden = !dentro;
+  $("senha").value = "";
+  if (dentro) { $("ola").textContent = `Oi, ${eu.nome}!`; avisoConta(""); $("bEntrar").textContent = "Entrar na ilha"; }
+  else { aba(criando); $("nome").value = criando ? eu.nome : ""; }
+}
+function sairDaConta() {
+  salvar(); gravarContas(() => { cofre.atual = ""; });
+  entrou = false; ultimoEnvio = ""; partida = null; velocidade = 1;
+  rede?.presence({ j: null }).catch(() => {});
+  fecharJanela(); if (editor) fecharEditor();
+  criando = false; telaInicio(); $("inicio").classList.add("aberta");
+}
+function entrarNaIlha() {
   try { audio = audio || new AudioContext(); audio.resume(); } catch (err) {}
   $("inicio").classList.remove("aberta");
+  if (!SALAS[eu.sala]) eu.sala = "praca";
+  irPara(eu.sala);
   entrou = true; sincronizar();
-  $("nome").blur();
-  placa(SALAS[eu.sala].nome);
+  $("nome").blur(); $("senha").blur();
   falar(NPCS[eu.sala][0], `Que bom te ver, ${eu.nome}!`);
+}
+$("abaCriar").onclick = () => aba(true);
+$("abaEntrar").onclick = () => aba(false);
+$("bTrocar").onclick = sairDaConta;
+$("formInicio").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (temConta(cofre.atual)) return entrarNaIlha();
+  const nome = $("nome").value.trim(), senha = $("senha").value;
+  if (!nome) return avisoConta("Escreva o nome da sua capivara.");
+  if (senha.length < 4) return avisoConta("A senha precisa ter pelo menos 4 caracteres.");
+  gravarContas();
+  const id = idDe(nome), existe = temConta(id);
+  if (criando && existe) return avisoConta("Já existe uma conta com esse nome. Toque em Já tenho conta.");
+  if (!criando && !existe) return avisoConta("Não há conta com esse nome neste aparelho. Toque em Criar conta.");
+  $("bEntrar").disabled = true;
+  try {
+    const sal = existe ? cofre.contas[id].sal : hex(crypto.getRandomValues(new Uint8Array(16))), hash = await embaralhar(senha, sal);
+    if (!criando && hash !== cofre.contas[id].hash) return avisoConta("Senha errada. Tente de novo.");
+    if (criando) {
+      /* a primeira conta do aparelho fica com o que a pessoa já tinha jogado */
+      if (Object.keys(cofre.contas).length) eu = NOVO();
+      eu.nome = nome;
+    } else eu = Object.assign(NOVO(), cofre.contas[id].eu);
+    if (!dono) { if (eu.roupa in EXCLUSIVO) eu.roupa = ""; if (eu.chapeu in EXCLUSIVO) eu.chapeu = ""; }
+    if (!gravarContas(() => { if (criando) cofre.contas[id] = { sal, hash, eu }; cofre.atual = id; }))
+      placa("Este aparelho não salvou a conta");
+    $("senha").value = "";
+    entrarNaIlha();
+  } catch (err) { avisoConta("Não deu para entrar neste navegador. Tente abrir em outro."); }
+  finally { $("bEntrar").disabled = false; }
 });
+telaInicio();
 if (!SALAS[eu.sala]) eu.sala = "praca";
 irPara(eu.sala);
 document.fonts?.load('20px "Patrick Hand"').catch(() => {});
