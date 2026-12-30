@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ilha Capivara</title>
-<meta name="claude:search" content="Jogo original em português de um mundo social com capivaras, no gênero de ilhas virtuais com minijogos, feito para celular. Você explora a ilha pelo mapa, conversa, joga no fliperama, pesca, atira bolas de neve, lê o jornal e compra roupas numa loja que muda todo dia. Cada jogador entra com nome e senha. Multijogador: amigos com a página aberta aparecem na ilha ao vivo. Visual desenhado à mão com traço de tinta.">
+<meta name="claude:search" content="Jogo original em português de um mundo social com capivaras, no gênero de ilhas virtuais com minijogos, feito para celular. Você explora a ilha pelo mapa, conversa, joga no fliperama, pesca, atira bolas de neve, lê o jornal, compra roupas numa loja que muda todo dia e se troca nas cabines. Cada jogador entra com nome e senha. Multijogador: amigos com a página aberta aparecem na ilha ao vivo. Visual desenhado à mão com traço de tinta.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
 <style>
   :root{--tinta:#23201d;--papel:#fbf7ee;--sol:#ffd35c;--torto:255px 18px 225px 18px/18px 225px 18px 255px}
@@ -76,6 +76,8 @@
   .noticia{text-align:left;border-top:2px solid var(--tinta);padding-top:6px}
   .missao{text-align:left;border-bottom:2px dashed #23201d55;padding:4px 0}
   .missao.feita{text-decoration:line-through;opacity:.55}
+  .item .dono{background:#c9efd2;opacity:1}
+  .espelho{width:150px;height:170px;align-self:center;border:4px solid var(--tinta);border-radius:75px 75px 14px 14px;background:#d9f1fb;flex:none}
   .joguinho{width:100%;max-width:380px;align-self:center;height:auto;border:3px solid var(--tinta);border-radius:14px;touch-action:none}
   #memoria{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:330px;width:100%;align-self:center}
   #memoria button{aspect-ratio:1;padding:2px;border-radius:12px;background:#3d8b80}
@@ -448,14 +450,34 @@ function peca(sala, id, caixa, desenha) {
   if (caixa) pecasVistas?.set(id, [caixa[0] + o.x, caixa[1] + o.y, caixa[2], caixa[3]]);
 }
 let farolAceso = false;
+/* cabines da loja: a cortina fecha enquanto o jogador se troca */
+let naCabine = 0;
+const cortinas = { 1: 0, 2: 0 };
+function cabine(x, y, cor, i, t) {
+  const alvo = naCabine === i ? 1 : 0, f = cortinas[i] = calmo ? alvo : cortinas[i] + (alvo - cortinas[i]) * .14;
+  ret(tela, x - 62, y - 150, 124, 150, "#8a5a33", 6, 4);
+  ret(tela, x - 52, y - 126, 104, 120, "#f3dfc0", 4);
+  ret(tela, x - 20, y - 114, 40, 84, "#bfe9ff", 20); risco(tela, [x - 8, y - 62, x + 8, y - 92], "#fff", 4);
+  ret(tela, x - 52, y - 20, 104, 14, "#c98a4b", 3);
+  /* duas metades de pano: abertas ficam nos cantos, fechadas se encontram no meio */
+  const w = 16 + 36 * f, bal = alvo ? Math.sin(t * 9) * 3 : Math.sin(t * 1.6 + x) * 1.5;
+  for (const l of [-1, 1]) {
+    const fora = x + l * 52, dentro = fora - l * w;
+    tela.beginPath(); tela.moveTo(fora, y - 128); tela.lineTo(dentro, y - 128); tela.quadraticCurveTo(dentro + bal, y - 70, dentro + bal, y - 8); tela.lineTo(fora, y - 8); tela.closePath(); pinta(tela, cor);
+    for (const k of f > .5 ? [.33, .66] : [.5]) risco(tela, [fora - l * w * k, y - 122, fora - l * w * k + bal * .6, y - 14], "#0000002e", 2.5);
+  }
+  risco(tela, [x - 56, y - 128, x + 56, y - 128], TINTA, 6);
+  ret(tela, x - 68, y - 166, 136, 28, cor, 8, 4);
+  figura(tela, "flor", x - 44, y - 152, .5); figura(tela, "flor", x + 44, y - 152, .5); texto(tela, i, x, y - 151, 24, "#fff");
+}
 const porta = (x, y, para, nome) => ({ x, y, para, nome });
 const SALAS = {
   praca: { nome: "Centro", desc: "O coração da ilha. Daqui saem os caminhos para a loja, o café e o fliperama.", mapa: [270, 576], topo: 500, musica: [523, 659, 784, 659, 587, 698, 880, 698],
     portas: [porta(110, 520, "loja", "Loja"), porta(300, 500, "arcade", "Fliperama"), porta(490, 520, "cafe", "Café"), porta(70, 800, "praia", "Praia"), porta(530, 800, "pier", "Porto"), porta(300, 930, "morro", "Morro Gelado")], objetos: [],
     fundo(t) { ceu("#8fd0f0", "#e8f8ff"); nuvens(t); chao(430, "#9fd47a"); elipse(tela, 300, 720, 250, 160, "#ecd3a0"); peca("praca", "casaLoja", [95, 470, 170, 210], () => { casa(20, 470, 150, 140, "#f4a261", "#a63d52", "ROUPAS"); }); peca("praca", "casaFliper", [300, 440, 170, 230], () => { casa(225, 440, 150, 160, "#b69bd6", "#4d3b7a", "FLIPER"); }); peca("praca", "casaCafe", [505, 470, 170, 210], () => { casa(430, 470, 150, 140, "#8ecae6", "#2a6f97", "CAFÉ"); }); peca("praca", "fonte", [300, 732, 152, 130], () => { elipse(tela, 300, 700, 76, 32, "#c9d3da", 4); elipse(tela, 300, 692, 58, 22, "#4bb3d6"); ret(tela, 290, 640, 20, 52, "#c9d3da", 6); for (const l of [-1, 1]) { tela.beginPath(); tela.moveTo(300, 638); tela.quadraticCurveTo(300 + l * 34, 610 + Math.sin(t * 6) * 4, 300 + l * 40, 682); tela.strokeStyle = "#2f9fd0"; tela.lineWidth = 4; tela.stroke(); } }); tufos("#3f7d3a", 60, 650, 540, 660, 120, 900, 480, 920); } },
-  loja: { nome: "Loja de Roupas", desc: "Cabelos, camisas, shorts, chapéus e cores de pelo. A vitrine muda todo dia.", mapa: [135, 389], topo: 560, musica: [587, 740, 880, 740, 659, 784, 988, 784],
-    portas: [porta(90, 900, "praca", "Sair")], objetos: [{ x: 300, y: 560, nome: "Ver vitrine", acao: () => abrirLoja() }],
-    fundo(t) { ret(tela, 0, 0, L, A, "#cfe8dc", 0, 0); for (let x = 30; x < L; x += 60) risco(tela, [x, 0, x, 520], "#b3d8c8", 14); chao(520, "#dcb48a"); for (let y = 600; y < A; y += 90) risco(tela, [0, y, L, y], "#b98d63", 3); peca("loja", "letreiro", [300, 130, 240, 60], () => { ret(tela, 180, 70, 240, 60, "#fbf7ee", 8, 4); texto(tela, "roupas da Dona Jaca", 300, 100, 28); }); peca("loja", "varal", [300, 415, 520, 190], () => { risco(tela, [40, 230, 560, 230], TINTA, 6); const dia = vitrine(); dia.slice(0, 4).forEach((it, i) => { const x = 0; tela.save(); tela.translate(90 + i * 140, 230); tela.rotate(Math.sin(t * 1.4 + i) * .06); tela.translate(0, -230); risco(tela, [x, 230, x, 255]); elipse(tela, x, 330, 58, 78, "#fbf7ee"); capivara(tela, x, 385, { [it.tipo]: it.id, cor: it.tipo === "cor" ? it.id : "nuvem", t: t + i * 1.3 }); tela.restore(); }); }); peca("loja", "caixa", [300, 540, 220, 100], () => { ret(tela, 190, 440, 220, 100, "#e76f51", 10, 4); texto(tela, "caixa", 300, 478, 30, "#fff"); }); } },
+  loja: { nome: "Loja de Roupas", desc: "A vitrine muda todo dia. Compre no caixa e troque de roupa nas cabines.", mapa: [135, 389], topo: 560, musica: [587, 740, 880, 740, 659, 784, 988, 784],
+    portas: [porta(90, 900, "praca", "Sair")], objetos: [{ x: 300, y: 560, nome: "Ver vitrine", acao: () => abrirLoja() }, { x: 85, y: 604, nome: "Cabine", alto: 190, acao: () => entrarCabine(1) }, { x: 515, y: 604, nome: "Cabine", alto: 190, acao: () => entrarCabine(2) }],
+    fundo(t) { ret(tela, 0, 0, L, A, "#cfe8dc", 0, 0); for (let x = 30; x < L; x += 60) risco(tela, [x, 0, x, 520], "#b3d8c8", 14); chao(520, "#dcb48a"); for (let y = 600; y < A; y += 90) risco(tela, [0, y, L, y], "#b98d63", 3); peca("loja", "letreiro", [300, 130, 240, 60], () => { ret(tela, 180, 70, 240, 60, "#fbf7ee", 8, 4); texto(tela, "roupas da Dona Jaca", 300, 100, 28); }); peca("loja", "varal", [300, 415, 520, 190], () => { risco(tela, [40, 230, 560, 230], TINTA, 6); const dia = vitrine(); dia.slice(0, 4).forEach((it, i) => { const x = 0; tela.save(); tela.translate(90 + i * 140, 230); tela.rotate(Math.sin(t * 1.4 + i) * .06); tela.translate(0, -230); risco(tela, [x, 230, x, 255]); elipse(tela, x, 330, 58, 78, "#fbf7ee"); capivara(tela, x, 385, { [it.tipo]: it.id, cor: it.tipo === "cor" ? it.id : "nuvem", t: t + i * 1.3 }); tela.restore(); }); }); peca("loja", "caixa", [300, 540, 220, 100], () => { ret(tela, 190, 440, 220, 100, "#e76f51", 10, 4); texto(tela, "caixa", 300, 478, 30, "#fff"); }); for (const [i, x, cor] of [[1, 85, "#e8457a"], [2, 515, "#4b7fc9"]]) peca("loja", "cabine" + i, [x, 586, 136, 172], () => cabine(x, 586, cor, i, t)); } },
   cafe: { nome: "Café Cochilo", desc: "Cheiro de bolo de milho e uma mesa com o jogo da memória.", mapa: [120, 757], topo: 560, musica: [440, 554, 659, 554, 494, 622, 740, 622],
     portas: [porta(90, 900, "praca", "Sair")], objetos: [{ x: 430, y: 700, nome: "Jogo da memória", acao: () => jogoMemoria() }],
     fundo(t) { ret(tela, 0, 0, L, A, "#f7c8a0", 0, 0); for (let x = 20; x < L; x += 80) ret(tela, x, -5, 34, 500, "#f2b68a", 0, 0); chao(500, "#b57a50"); for (let y = 580; y < A; y += 80) risco(tela, [0, y, L, y], "#8a5a33", 3); peca("cafe", "letreiro", [300, 170, 280, 80], () => { ret(tela, 160, 90, 280, 80, "#2f3e46", 10, 4); texto(tela, "Café Cochilo", 300, 130, 40, "#fff"); }); peca("cafe", "balcao", [300, 510, 416, 200], () => { ret(tela, 110, 360, 380, 150, "#8a5a33", 10, 4); ret(tela, 92, 345, 416, 26, "#fbf7ee", 8, 4); figura(tela, "xicara", 160, 325, 1.5); figura(tela, "morango", 420, 326, 1.2); elipse(tela, 300, 325, 46, 22, "#f2c230"); risco(tela, [280, 312, 318, 322], "#c98a1b", 4); }); for (const x of [170, 430]) peca("cafe", "mesa" + x, [x, 785, 156, 110], () => { ret(tela, x - 8, 715, 16, 70, "#5b3a27", 4); elipse(tela, x, 715, 78, 24, "#fbf7ee", 4); figura(tela, "xicara", x, 696 + Math.sin(t * 2 + x), 1); }); } },
@@ -556,7 +578,7 @@ const bicho = o => Object.assign({ x: 300, y: 700, tx: o.x || 300, ty: o.y || 70
 const jogador = bicho({ jogador: true });
 const NPCS = {
   praca: [bicho({ nome: "Tico", cor: "mel", chapeu: "bone", x: 180, y: 820, frases: ["Bora no fliperama?", "Hoje o dia tá bonito!", "Já viu o jornal?"] })],
-  loja: [bicho({ nome: "Dona Jaca", cor: "menta", chapeu: "laranja", roupa: "gravata", x: 470, y: 680, frases: ["A vitrine muda todo dia!", "Essa cor ia ficar ótima em você.", "Volte amanhã, tem novidade."] })],
+  loja: [bicho({ nome: "Dona Jaca", cor: "menta", chapeu: "laranja", roupa: "gravata", x: 470, y: 680, frases: ["A vitrine muda todo dia!", "Troque de roupa nas cabines!", "Essa cor ia ficar ótima em você.", "Volte amanhã, tem novidade."] })],
   cafe: [bicho({ nome: "Cida", cor: "chocolate", chapeu: "laco", x: 180, y: 820, frases: ["Um cafezinho?", "Desafio você na memória!", "O bolo de milho acabou de sair."] })],
   arcade: [bicho({ nome: "Pipo", cor: "anil", chapeu: "fone", x: 420, y: 820, frases: ["Meu recorde é imbatível!", "A minhoca tá com fome.", "Só mais uma ficha…"] })],
   praia: [bicho({ nome: "Bia Brisa", cor: "morango", chapeu: "flor", roupa: "boia", x: 180, y: 720, frases: ["As conchas ficam na areia…", "Eu moraria na praia!", "Passou protetor?"] })],
@@ -755,7 +777,7 @@ function cortina(dt) {
 function andarAte(x, y) { jogador.tx = limita(x, 35, L - 35); jogador.ty = limita(y, SALAS[eu.sala].topo, 940); jogador.emote = ""; }
 const alvos = () => [...SALAS[eu.sala].portas, ...SALAS[eu.sala].objetos];
 const aberta = id => $(id).classList.contains("aberta");
-const bloqueado = () => !!troca || !!editor || aberta("inicio") || aberta("janela") || aberta("mapa");
+const bloqueado = () => !!troca || !!naCabine || !!editor || aberta("inicio") || aberta("janela") || aberta("mapa");
 
 /* câmera: o cenário cobre a tela e acompanha a capivara */
 let cam = { x: 0, y: 0, k: 1 };
@@ -785,7 +807,7 @@ cv.addEventListener("pointerdown", e => {
   const r = cv.getBoundingClientRect();
   const x = (e.clientX - r.left) / cam.k + cam.x, y = (e.clientY - r.top) / cam.k + cam.y;
   if (mirando) return atirar(jogador, x, y);
-  destino = alvos().find(a => { const c = caixaAlvo(a); return Math.abs(c.x - x) < c.w / 2 + 10 && Math.abs(c.y - y) < 36; }) || null;
+  destino = alvos().find(a => { const c = caixaAlvo(a); return Math.abs(c.x - x) < c.w / 2 + 10 && Math.abs(c.y - y) < 36; }) || alvos().find(a => a.alto && Math.abs(a.x - x) < 66 && y < a.y && y > a.y - a.alto) || null;
   if (destino) andarAte(destino.x, destino.y + 45); else andarAte(x, y);
 });
 const teclas = new Set();
@@ -839,6 +861,7 @@ function responder(msg) {
   else if (/nome|quem/.test(m)) r = `Eu sou ${n.nome}!`;
   else if (/semente|moeda|dinheiro/.test(m)) r = "Jogue e cumpra missões. O saldo aparece na loja.";
   else if (/peixe|pesca/.test(m)) r = "A pescaria fica no porto.";
+  else if (/cabine|vestir|trocar|armario/.test(m)) r = "As cabines ficam dentro da loja de roupas.";
   else if (/loja|chapeu|roupa|camisa|short|cabelo/.test(m)) r = "A loja de roupas fica no centro.";
   else if (/jogo|fliper|arcade/.test(m)) r = "O fliperama fica no centro!";
   else if (/danc/.test(m)) { r = "Adoro dançar!"; emocionar(n, "danca"); }
@@ -880,7 +903,7 @@ $("bJornal").onclick = () => {
   const noticia = (t, txt) => { const d = el("div", null, { className: "noticia" }); d.append(el("h3", t), el("p", txt)); c.append(d); };
   if (mundo.jornal.t || mundo.jornal.txt) noticia(mundo.jornal.t || "Aviso", mundo.jornal.txt);
   noticia("Vitrine de hoje", vitrine().map(i => i.nome).join(", ") + ".");
-  noticia("Moda nova na ilha", "Chegaram cabelos, camisas sociais e shorts! Combine tudo do seu jeito.");
+  noticia("Cabines na loja", "Agora você compra no caixa e troca de roupa nas cabines da loja.");
   noticia("Neve no Morro Gelado", "Os bonecos voltaram. Quem acerta mais bolas de neve?");
   noticia("Ilha cheia", "Agora dá para jogar com amigos! Toque nas duas cabecinhas no alto da tela.");
   c.append(el("button", mudo ? "Ligar o som" : "Desligar o som", { onclick: e => { mudo = !mudo; e.target.textContent = mudo ? "Ligar o som" : "Desligar o som"; } }));
@@ -906,39 +929,88 @@ function vitrine() {
   return cacheVitrine.itens;
 }
 const TIPOS = { "": "Tudo", cabelo: "Cabelo", roupa: "Roupa", short: "Short", chapeu: "Chapéu", cor: "Pelo" };
-function abrirLoja(aba = "hoje", tipo = "") {
-  const c = abrirJanela(aba === "hoje" ? "Vitrine de hoje" : "Meu armário");
-  const saldo = el("div", null, { className: "saldo" }), ic = el("canvas", null, { width: 56, height: 56 }), g0 = ic.getContext("2d");
-  figura(g0, "semente", 28, 28, 1.6);
-  saldo.append(ic, el("span", `${eu.moedas} sementes`));
-  const abas = el("div", null, { className: "abas" });
-  abas.append(el("button", "Hoje", { className: aba === "hoje" ? "forte" : "", onclick: () => abrirLoja("hoje") }), el("button", "Meu armário", { className: aba === "armario" ? "forte" : "", onclick: () => abrirLoja("armario") }));
-  const d = new Date(), horas = Math.ceil((new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d) / 36e5);
-  c.append(saldo, abas, el("p", aba === "hoje" ? (mundo.vitrine.length ? "Vitrine especial!" : `Muda em ${horas} h.`) : "Toque para vestir."));
-  const filtros = el("div", null, { className: "abas" });
-  for (const [k, n] of Object.entries(TIPOS)) { const b = el("button", n, { className: "filtro" + (k === tipo ? " forte" : ""), onclick: () => abrirLoja(aba, k) }); b.setAttribute("aria-pressed", k === tipo); filtros.append(b); }
-  c.append(filtros);
-  const todos = aba === "hoje" ? vitrine() : [{ tipo: "chapeu", id: "", nome: "Sem chapéu" }, { tipo: "cabelo", id: "", nome: "Sem cabelo" }, { tipo: "roupa", id: "", nome: "Sem camisa" }, { tipo: "short", id: "", nome: "Sem short" }, { tipo: "cor", id: "caramelo", nome: "Pelo caramelo" }, ...(dono ? [{ tipo: "roupa", id: "astronauta", nome: "Traje de astronauta (dev)" }, { tipo: "chapeu", id: "coroadev", nome: "Coroa de diamantes (dev)" }] : []), ...TODOS.filter(i => eu.donos.includes(i.id))];
-  const itens = todos.filter(i => !tipo || i.tipo === tipo);
-  if (!itens.length) c.append(el("p", "Nada deste tipo hoje. Volte amanhã!"));
-  const g = el("div", null, { className: "grade" }), vitrines = [];
+/* partes que a loja e a cabine usam */
+function filtrosDe(c, tipo, trocar) {
+  const f = el("div", null, { className: "abas" });
+  for (const [k, n] of Object.entries(TIPOS)) { const b = el("button", n, { className: "filtro" + (k === tipo ? " forte" : ""), onclick: () => trocar(k) }); b.setAttribute("aria-pressed", k === tipo); f.append(b); }
+  c.append(f);
+}
+/* botao(it) devolve o botão de cada item; o desenho mostra a peça no corpo do jogador */
+function gradeDe(c, itens, botao) {
+  const g = el("div", null, { className: "grade" }), desenhos = [];
   for (const it of itens) {
-    const dono = it.id === "" || it.id in EXCLUSIVO || eu.donos.includes(it.id), usando = eu[it.tipo] === it.id;
-    const caixa = el("div", null, { className: "item" }), mini = el("canvas", null, { width: 168, height: 168 }), m = mini.getContext("2d");
-    const look = { cor: eu.cor, chapeu: eu.chapeu, roupa: eu.roupa, short: eu.short, cabelo: eu.cabelo, [it.tipo]: it.id }, atraso = vitrines.length * .6;
+    const caixa = el("div", null, { className: "item" }), mini = el("canvas", null, { width: 168, height: 168 }), m = mini.getContext("2d"), atraso = desenhos.length * .6;
     m.scale(1.15, 1.15);
-    vitrines.push(t => { m.clearRect(0, 0, 150, 150); retrato(m, 68, 140, { ...look, t: t + atraso, emote: usando ? "aceno" : "" }); });
-    caixa.append(mini, el("span", it.nome), el("button", usando ? "Usando" : dono ? "Vestir" : `${precoDe(it)}`, { disabled: usando || (!dono && eu.moedas < precoDe(it)), className: dono ? "" : "forte", onclick: () => {
-      if (!dono) { eu.moedas -= precoDe(it); eu.donos.push(it.id); bip([659, 988]); }
-      eu[it.tipo] = it.id; salvar(); checarMissoes(); const rolagem = $("janela").firstElementChild, y = rolagem.scrollTop; abrirLoja(aba, tipo); rolagem.scrollTop = y;
-    } }));
+    desenhos.push(t => { m.clearRect(0, 0, 150, 150); retrato(m, 68, 140, { ...meuLook(), [it.tipo]: it.id, t: t + atraso }); });
+    caixa.append(mini, el("span", it.nome), botao(it));
     g.append(caixa);
   }
   c.append(g);
-  let id;
-  const anima = now => { for (const v of vitrines) v(calmo ? 0 : now / 1000); id = requestAnimationFrame(anima); };
-  anima(performance.now());
-  limpar = () => cancelAnimationFrame(id);
+  return desenhos;
+}
+const meuLook = () => ({ cor: eu.cor, chapeu: eu.chapeu, roupa: eu.roupa, short: eu.short, cabelo: eu.cabelo });
+/* redesenha a janela sem perder a rolagem; devolve a função que para a animação */
+function janelaViva(c, montar) {
+  let desenhos = [], id;
+  const folha = $("janela").firstElementChild;
+  const refaz = () => { const y = folha.scrollTop; c.replaceChildren(); desenhos = montar(refaz); folha.scrollTop = y; };
+  const anima = now => { for (const v of desenhos) v(calmo ? 0 : now / 1000); id = requestAnimationFrame(anima); };
+  refaz(); anima(performance.now());
+  return () => cancelAnimationFrame(id);
+}
+
+/* loja: só compra. Vestir é na cabine. */
+function abrirLoja() {
+  const c = abrirJanela("Vitrine de hoje");
+  let tipo = "", aviso = "Compre aqui e vista na cabine.";
+  limpar = janelaViva(c, refaz => {
+    const saldo = el("div", null, { className: "saldo" }), ic = el("canvas", null, { width: 56, height: 56 });
+    figura(ic.getContext("2d"), "semente", 28, 28, 1.6);
+    saldo.append(ic, el("span", `${eu.moedas} sementes`));
+    const d = new Date(), horas = Math.ceil((new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d) / 36e5);
+    const recado = el("p", aviso); recado.setAttribute("role", "status");
+    c.append(saldo, el("p", mundo.vitrine.length ? "Vitrine especial!" : `Muda em ${horas} h.`), recado);
+    filtrosDe(c, tipo, k => { tipo = k; refaz(); });
+    const itens = vitrine().filter(i => !tipo || i.tipo === tipo);
+    if (!itens.length) c.append(el("p", "Nada deste tipo hoje. Volte amanhã!"));
+    return gradeDe(c, itens, it => {
+      if (eu.donos.includes(it.id)) return el("button", "Já é sua", { disabled: true, className: "dono" });
+      const preco = precoDe(it), b = el("button", `${preco}`, { disabled: eu.moedas < preco, className: "forte", onclick: () => {
+        if (eu.donos.includes(it.id) || eu.moedas < preco) return;
+        eu.moedas -= preco; eu.donos.push(it.id); aviso = `Comprado: ${it.nome}. Vista na cabine!`;
+        salvar(); bip([659, 988]); checarMissoes(); refaz();
+      } });
+      b.setAttribute("aria-label", `Comprar ${it.nome} por ${preco} sementes`);
+      return b;
+    });
+  });
+}
+
+/* cabine: só veste o que já foi comprado */
+function entrarCabine(n) { naCabine = n; bip([523, 440]); setTimeout(() => { if (naCabine === n) abrirCabine(); }, calmo ? 0 : 550); }
+function abrirCabine() {
+  const c = abrirJanela("Cabine"), n = naCabine;
+  let tipo = "";
+  const antes = JSON.stringify(meuLook());
+  const para = janelaViva(c, refaz => {
+    const esp = el("canvas", null, { width: 300, height: 340, className: "espelho" }), e = esp.getContext("2d");
+    e.scale(2, 2);
+    c.append(esp, el("p", eu.donos.length > 1 ? "Toque para vestir." : "Você ainda não tem roupas. Compre na vitrine!"));
+    filtrosDe(c, tipo, k => { tipo = k; refaz(); });
+    const todos = [{ tipo: "chapeu", id: "", nome: "Sem chapéu" }, { tipo: "cabelo", id: "", nome: "Sem cabelo" }, { tipo: "roupa", id: "", nome: "Sem camisa" }, { tipo: "short", id: "", nome: "Sem short" }, { tipo: "cor", id: "caramelo", nome: "Pelo caramelo" }, ...(dono ? [{ tipo: "roupa", id: "astronauta", nome: "Traje de astronauta (dev)" }, { tipo: "chapeu", id: "coroadev", nome: "Coroa de diamantes (dev)" }] : []), ...TODOS.filter(i => eu.donos.includes(i.id))];
+    const desenhos = gradeDe(c, todos.filter(i => !tipo || i.tipo === tipo), it => {
+      const usando = eu[it.tipo] === it.id;
+      return el("button", usando ? "Usando" : "Vestir", { disabled: usando, className: usando ? "" : "forte", onclick: () => { eu[it.tipo] = it.id; salvar(); bip([740, 988]); refaz(); } });
+    });
+    return [t => { e.clearRect(0, 0, 150, 170); retrato(e, 70, 158, { ...meuLook(), t }); }, ...desenhos];
+  });
+  limpar = () => {
+    para();
+    if (!n) return;
+    naCabine = 0;
+    pular(jogador);
+    if (JSON.stringify(meuLook()) !== antes) { fx.solta(14, jogador.x, jogador.y - 60, { forma: "estrela", cor: CONFETE, tam: 11, vel: 150, sobe: 60, vida: 1 }); bip([659, 784, 988]); }
+  };
 }
 
 /* ---------- minijogos ---------- */
@@ -1275,7 +1347,7 @@ function painelDev(aba = abaDev) {
     linha(d, q, bt("Pegar", () => { for (const id of ids(q.value)) if (!eu.donos.includes(id)) eu.donos.push(id); salvar(); painelDev(); }, true));
     const vestido = eu.roupa === "astronauta" && eu.chapeu === "coroadev";
     linha(d, bt(vestido ? "Tirar traje de dev" : "Vestir traje de dev", () => { eu.roupa = vestido ? "" : "astronauta"; eu.chapeu = vestido ? "" : "coroadev"; salvar(); if (!vestido) { confete(); bip([523, 784, 1047]); } painelDev(); }, true));
-    linha(d, bt("Abrir meu armário", () => abrirLoja("armario")));
+    linha(d, bt("Abrir meu armário", () => abrirCabine()));
     d = secao("Missões");
     linha(d, bt("Completar todas", () => { eu.feitas = MISSOES.map(m => m.id); salvar(); placa("Missões completas"); }), bt("Recomeçar", () => { eu.feitas = []; eu.conchas = eu.peixes = eu.frutas = eu.memorias = eu.bolas = 0; salvar(); placa("Missões zeradas"); }));
     d = secao("Velocidade");
@@ -1484,7 +1556,7 @@ function quadro(now) {
   for (const s of splats = splats.filter(s => s.ate > agora)) { elipse(tela, s.x, s.y, 16, 9, "#fff", 2); for (const [a, b] of [[-22, -8], [20, -10], [4, 14]]) elipse(tela, s.x + a, s.y + b, 5, 4, "#fff", 2); }
   if (jogador.andando) { const o = 1 + Math.sin(agora * 10) * .2; elipse(tela, jogador.tx, jogador.ty, 16 * o, 7 * o, "#ffffff99", 2); }
   const lista = [...gente(), ...amigosAqui(), jogador].sort((a, b) => a.y - b.y);
-  const cena = [...lista, ...decoDe(eu.sala)].sort((a, b) => a.y - b.y);
+  const cena = [...lista.filter(p => !naCabine || !p.jogador), ...decoDe(eu.sala)].sort((a, b) => a.y - b.y);
   for (const p of cena) {
     if (DECO[p.t]) { desenharDeco(p, agora); continue; }
     p.t += dt;
