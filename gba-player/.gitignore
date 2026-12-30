@@ -1,0 +1,7 @@
+# Nunca versionar ROMs, saves nem pacotes que as contenham
+*.gba
+*.sav
+*.apk
+*.keystore
+dist/
+build/

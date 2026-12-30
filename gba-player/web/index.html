@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14161c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>GBA de bolso</title>
+<!--HEAD-->
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+  <canvas id="screen" width="240" height="160" aria-label="Tela do jogo"></canvas>
+</main>
+
+<div id="pad" aria-label="Controles">
+  <div class="btn shoulder" id="bL" data-key="9">L</div>
+  <div class="btn shoulder" id="bR" data-key="8">R</div>
+  <div id="dpad"><i class="up"></i><i class="down"></i><i class="left"></i><i class="right"></i><b></b></div>
+  <div class="btn round" id="bA" data-key="0">A</div>
+  <div class="btn round" id="bB" data-key="1">B</div>
+  <div class="btn pill" id="bSelect" data-key="2">SELECT</div>
+  <div class="btn pill" id="bStart" data-key="3">START</div>
+</div>
+<button id="bMenu" aria-label="Menu">☰</button>
+<button id="bFast" aria-label="Velocidade">1×</button>
+<div id="toast" role="status"></div>
+
+<section id="setup" class="overlay" hidden>
+  <div class="card">
+    <h1>Escolha o seu jogo</h1>
+    <p>Selecione o arquivo <b>.gba</b> no seu aparelho. Ele fica guardado só neste aparelho e não é enviado para lugar nenhum.</p>
+    <label class="action">Selecionar arquivo<input id="romFile" type="file" hidden></label>
+    <p id="setupError" class="error"></p>
+  </div>
+</section>
+
+<section id="start" class="overlay" hidden>
+  <div class="card">
+    <h1 id="startTitle">Pronto</h1>
+    <button class="action" id="startBtn">Toque para jogar</button>
+  </div>
+</section>
+
+<section id="menu" class="overlay" hidden>
+  <div class="card">
+    <header><h1>Menu</h1><button id="closeMenu" class="action">Voltar ao jogo</button></header>
+
+    <h2>Configurações</h2>
+    <label class="row">Volume <input id="sVolume" type="range" min="0" max="100"></label>
+    <label class="row">Tamanho dos botões <input id="sSize" type="range" min="70" max="130"></label>
+    <label class="row">Opacidade dos botões <input id="sOpacity" type="range" min="20" max="100"></label>
+    <label class="row">Vibrar ao tocar <input id="sVibrate" type="checkbox"></label>
+    <label class="row">Tela nítida (escala inteira) <input id="sInteger" type="checkbox"></label>
+    <label class="row">Retomar de onde parei <input id="sResume" type="checkbox"></label>
+
+    <h2>Estados rápidos</h2>
+    <p class="hint">Um atalho extra. O save oficial continua sendo <b>SAVE</b> no menu START do jogo.</p>
+    <div id="slots"></div>
+
+    <h2>Save do jogo</h2>
+    <div class="grid">
+      <button id="exportSave">Exportar .sav</button>
+      <label class="button">Importar .sav<input id="importSave" type="file" hidden></label>
+    </div>
+
+    <h2>Jogo</h2>
+    <div class="grid">
+      <button id="fullscreen">Tela cheia</button>
+      <button id="restart">Reiniciar jogo</button>
+      <button id="changeRom">Trocar arquivo do jogo</button>
+    </div>
+    <p class="hint" id="info"></p>
+  </div>
+</section>
+
+<!--SCRIPTS-->
+</body>
+</html>

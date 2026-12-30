@@ -1,0 +1,21 @@
+// Teste rápido num celular emulado: node tests/smoke.mjs <pasta-das-capturas>  (requer ROM=caminho)
+import { createRequire } from 'node:module';
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
+const file = new URL('../dist/pessoal/jogo.html', import.meta.url).href;
+const out = process.argv[2] || '.';
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const context = await browser.newContext({ ...devices['Pixel 7'] });
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+await page.goto(file);
+await page.locator('#startBtn').tap();
+await page.waitForTimeout(4000);
+console.log(await page.evaluate(() => ({ frames: __gba.frames, audio: __gba.audioState, queued: __gba.queued })));
+await page.screenshot({ path: out + '/portrait.png' });
+await page.setViewportSize({ width: 915, height: 412 });
+await page.waitForTimeout(500);
+await page.screenshot({ path: out + '/landscape.png' });
+console.log('erros:', errors);
+await browser.close();
